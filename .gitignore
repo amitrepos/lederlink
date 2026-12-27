@@ -24,9 +24,6 @@ next-env.d.ts
 .DS_Store
 .claude/settings.local.json
 
-# Photos whose rights are not confirmed yet. The site shows a placeholder without them.
-/public/photos/
-
 # Made on the server. The log can contain the login link of the first admin.
 /server/failed.log
 /server/current

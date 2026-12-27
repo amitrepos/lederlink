@@ -145,7 +145,7 @@ AI reviews on GitHub use a Claude subscription or API key, stored as a GitHub se
 
 - A free GitHub organisation, with the developer and the business owner both as owners. Only they get push rights, because anyone who can push could reach the Claude key or fake an approval. Others contribute from their own copy.
 - Public while experimenting, private before real customers. The private version needs a paid plan to keep the blocking rules.
-- Kept out by ignore rules: `.env`, uploads, deck photos, the WhatsApp image. The mock's images are left out too. The repository uses placeholder images.
+- Kept out by ignore rules: `.env`, uploads, the WhatsApp image. The mock's images are left out too. The photos of the website are included, because the owner confirmed their rights. Without a photo, the site shows a placeholder.
 - Any image must first be listed in `IMAGE_SOURCES.md` with its licence. Spreadsheets, documents and PDFs are refused, except made-up test files.
 - A secret scan runs before each commit and again on GitHub.
 

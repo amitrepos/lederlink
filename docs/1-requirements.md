@@ -151,7 +151,7 @@ Payments, invoicing, chat, mobile apps, other languages, testimonials, automatic
 
 - Registered company name and address, and a legal review of the legal pages
 - Domain, email address and WhatsApp number
-- Confirmed rights to the deck photos, or replacements
+- Written proof of the rights to the website photos, for example licences or the photographer's agreement. The owner confirmed them on 27 December 2026
 - Permission before naming WGSN or using its content
 - A fresh check of all duty rates
 - Private repository
