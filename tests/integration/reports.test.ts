@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +9,7 @@ import { readCsv } from '@/domain/csv';
 import { shortDate } from '@/domain/format';
 import { addDays, todayInBerlin } from '@/domain/progress';
 import { currentDb, database } from '@/server/db/client';
-import { files, orders, orderStages, users } from '@/server/db/schema';
+import { brands, files, orders, orderStages, suppliers, users } from '@/server/db/schema';
 import { sendAlert } from '@/server/email';
 import { brandChoices, brandReport, exportOrders, internalReport } from '@/server/reports';
 import { readSpreadsheet } from '@/server/spreadsheets';
@@ -220,6 +221,22 @@ describe('status report [E2]', () => {
 });
 
 describe('internal report [E3, R2]', () => {
+  it('lists suppliers with the same delay by name', async () => {
+    const tag = randomUUID();
+    const brand = await addBrand();
+    for (const letter of ['Z', 'A', 'M']) {
+      const { factory } = await addSupplier({ name: `${letter} ${tag}` });
+      await addOrder(brand.id, factory.id, w.admin.id);
+    }
+    const report = await internalReport(w.operations);
+    const names = report.suppliers.map(({ supplier }) => supplier);
+    expect(names.filter((name) => name.endsWith(tag))).toEqual([
+      `A ${tag}`,
+      `M ${tag}`,
+      `Z ${tag}`,
+    ]);
+  });
+
   it('shows delays by supplier, waiting updates and missing sample reports', async () => {
     const report = await internalReport(w.operations);
     const behind = report.behind.map(({ orderNumber }) => orderNumber);
@@ -352,6 +369,47 @@ describe('email alerts [N1]', () => {
     const { textContent } = mails()[0]!;
     expect(textContent).toContain(`http://localhost:3000/portal/orders/${w.late.orderNumber}`);
     nothingHidden();
+  });
+
+  it('never go to an account that is switched off or not set up yet', async () => {
+    const asleep: string[] = [];
+    for (const who of [
+      { userType: 'admin' },
+      { userType: 'operations' },
+      { userType: 'supplier', supplierId: w.supplier.id },
+      { userType: 'brand', brandId: w.brand.id },
+    ] as const)
+      for (const why of [{ disabledAt: new Date() }, { passwordHash: null }])
+        asleep.push((await addUser({ ...who, ...why })).email);
+    switchOn();
+    for (const [alert, awake] of [
+      ['sent', w.operations],
+      ['returned', w.supplierUser],
+      ['verified', w.brandUser],
+    ] as const) {
+      service.mockClear();
+      await sendAlert(alert, w.late.orderNumber);
+      expect(receivers()).toContain(awake.email);
+      for (const email of asleep) expect(receivers()).not.toContain(email);
+    }
+  });
+
+  it('never go to people of a switched-off brand or supplier [A4]', async () => {
+    const [brand, supplier] = [await addBrand(), await addSupplier()];
+    await addUser({ userType: 'brand', brandId: brand.id });
+    await addUser({ userType: 'supplier', supplierId: supplier.id });
+    const { orderNumber } = await addOrder(brand.id, supplier.factory.id, w.admin.id);
+    switchOn();
+    const both = async () => {
+      service.mockClear();
+      await sendAlert('verified', orderNumber);
+      await sendAlert('returned', orderNumber);
+      return receivers().length;
+    };
+    expect(await both()).toBe(2);
+    await currentDb().update(brands).set({ active: false }).where(eq(brands.id, brand.id));
+    await currentDb().update(suppliers).set({ active: false }).where(eq(suppliers.id, supplier.id));
+    expect(await both()).toBe(0);
   });
 
   it('one refused address does not stop the others', async () => {

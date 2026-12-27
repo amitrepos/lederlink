@@ -20,6 +20,11 @@ function readKey(text: string | undefined, context: z.RefinementCtx) {
   }
 }
 
+const HERE = ['localhost', '127.0.0.1', '[::1]'];
+/** An unreadable address counts as local, because it already has an error of its own. */
+const isHere = (address: string) =>
+  !URL.canParse(address) || HERE.includes(new URL(address).hostname);
+
 const schema = z
   .object({
     SITE_URL: z.url({ protocol: /^https?$/ }),
@@ -41,6 +46,10 @@ const schema = z
   .refine((settings) => !settings.EMAIL_ENABLED || settings.EMAIL_API_KEY, {
     path: ['EMAIL_API_KEY'],
     message: 'needed when EMAIL_ENABLED is true',
+  })
+  .refine(({ SITE_URL }) => SITE_URL.startsWith('https:') || isHere(SITE_URL), {
+    path: ['SITE_URL'],
+    message: 'must start with https:// on a real server',
   })
   .refine(
     ({ SITE_URL, SECRET_KEY = '' }) => SITE_URL.startsWith('http:') || SECRET_KEY.length >= 32,

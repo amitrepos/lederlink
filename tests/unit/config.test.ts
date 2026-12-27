@@ -53,6 +53,8 @@ describe('settings [W6]', () => {
   });
 
   it.each([
+    ['SITE_URL', ''],
+    ['SITE_URL', 'lederlink.example'],
     ['SITE_URL', 'localhost:3000'],
     ['SITE_URL', 'javascript:alert(1)'],
     ['SITE_URL', 'xhttp://lederlink.example'],
@@ -91,6 +93,19 @@ describe('settings [W6]', () => {
       SECRET_KEY,
     });
   });
+
+  it.each(['http://localhost:3000', 'http://127.0.0.1:3100', 'http://[::1]:3000'])(
+    'needs no HTTPS on this computer: %s',
+    (SITE_URL) => expect(loadConfig({ ...example, SITE_URL }).SITE_URL).toBe(SITE_URL),
+  );
+
+  it.each(['http://lederlink.example', 'http://localhost.lederlink.example', 'http://10.0.0.1'])(
+    'needs HTTPS everywhere else: %s [L4]',
+    (SITE_URL) =>
+      expect(() => loadConfig({ ...example, SITE_URL })).toThrow(
+        '- SITE_URL: must start with https:// on a real server',
+      ),
+  );
 
   it('needs a long secret on a real server [L4]', () => {
     for (const SECRET_KEY of [undefined, '', 'x'.repeat(31)])

@@ -4,6 +4,8 @@
 set -eu
 cd "$(dirname "$0")"
 [ $# -eq 1 ] || { echo "Usage: release.sh <version>" >&2; exit 2; }
+# The name goes into a settings file, so it may not bring other settings along.
+case $1 in *[!A-Za-z0-9._-]* | '') echo "A version has only letters, numbers, dots and dashes" >&2; exit 2 ;; esac
 umask 077
 rm -f failed.log
 echo "VERSION=$1" > next

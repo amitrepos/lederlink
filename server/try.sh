@@ -72,6 +72,8 @@ sql() { docker exec lederlink-try-db-1 psql -U lederlink -d lederlink -Atc "$1";
 app() { docker exec lederlink-try-app-1 "$@"; }
 release() { code=0; ./release.sh "$1" > "$place/release.log" 2>&1 || code=$?; }
 
+release "$(printf 'good\nIMAGES=other')"
+prove 'a version name that brings other settings is refused' 2 "$code"
 release broken
 prove 'a first version that is broken is refused' 1 "$code"
 prove 'and is not taken for the present one' no "$([ -f current ] && echo yes || echo no)"

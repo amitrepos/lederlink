@@ -13,7 +13,8 @@ const Sharing = ({ document }: { document?: DocumentView }) => (
         defaultChecked={document?.sharedWithBrand ?? false}
       />
       <span>
-        The brand can open it. It contains no factory or supplier name, also not in hidden sheets.
+        The brand can open it. I checked that no factory or supplier name is in it, also not in
+        hidden sheets, comments or the author name.
       </span>
     </label>
     <label className="checkbox">
@@ -22,7 +23,10 @@ const Sharing = ({ document }: { document?: DocumentView }) => (
         name="sharedWithSupplier"
         defaultChecked={document?.sharedWithSupplier ?? false}
       />
-      <span>The supplier can open it. It contains no brand name.</span>
+      <span>
+        The supplier can open it. I checked that no brand name is in it, also not in hidden sheets,
+        comments or the author name.
+      </span>
     </label>
   </>
 );

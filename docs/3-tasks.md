@@ -74,7 +74,9 @@ Each step needs your approval first.
 - [x] 5.4a Login protection before going live: delete old login attempts on a timer, scramble stored addresses with a secret key, count IPv6 addresses by network, keep personal data and password hashes out of error logs
 - [x] 5.4b Automatic tests for backup and restore, and encrypted backups (C3)
 - [x] 5.4c Web server settings: the 32 MB upload limit only for the portal, and a limit on uploads at the same time
-- [ ] 5.4d Small points from the reviews of pull request 1: tests that a supplier cannot open staff pages or import files, and that disabled staff and suppliers get no emails; break the code for emails, reports and files on purpose too; old orders stay editable; larger touch areas in the portal bar; photo links say that they open a new tab; tell staff that documents keep their hidden details (author, comments); refuse a `SITE_URL` without HTTPS on a server
-- [ ] 5.5 Staging, release, health check, rollback test. The server trial (`npm run test:server`) must also pass on Linux, on GitHub
+- [x] 5.4d Small points from the reviews of pull requests 1 and 3: suppliers cannot open staff pages or import files (now tested), switched-off accounts get no emails (now tested), old orders stay editable, also by an import, larger touch areas in the portal bar, photo links say that they open a new tab, staff confirm that they checked a document for hidden names before sharing it, a public `SITE_URL` needs HTTPS, the server rehearsal runs on GitHub
+- [ ] 5.4e Break the code for emails, reports and files on purpose too (mutation test). Measure first how long it takes on GitHub
+- [ ] 5.4f A limit for uploads of one visitor in the portal
+- [ ] 5.5 Staging, release, health check, rollback test
 - [ ] 5.6 Finish the "before real customers" list in the requirements
 - [ ] 5.7 Pilot with one brand and one supplier
