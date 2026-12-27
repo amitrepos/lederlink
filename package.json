@@ -32,6 +32,7 @@
     "test:e2e": "playwright test",
     "test:mutation": "stryker run",
     "test:gates": "node scripts/prove-gates.mjs",
+    "test:server": "sh server/try.sh",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {

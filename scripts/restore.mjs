@@ -38,7 +38,7 @@ if (!checking && name === CHECK_NAME) stop('This name is for the check, which de
 const container = databaseContainer();
 
 const admin = await connect('postgres');
-const target = resolve(`restored-${name}`);
+const target = resolve(process.env.RESTORE_DIR || '.', `restored-${name}`);
 if (checking) await admin.query(`drop database if exists ${name} with (force)`);
 const { rowCount } = await admin.query('select from pg_database where datname = $1', [name]);
 if (rowCount || (!checking && existsSync(target)))

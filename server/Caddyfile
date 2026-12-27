@@ -1,0 +1,61 @@
+{
+	servers {
+		timeouts {
+			read_header 10s
+			# Slow phones need time for three photos, but nobody may keep a place forever.
+			read_body 3m
+		}
+	}
+	# Addresses of pages can contain a one-time login link, so errors are logged without them.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+			}
+		}
+	}
+}
+
+# The certificate for HTTPS is fetched and renewed automatically.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# Only the portal takes files: three photos of 10 MB and the other fields.
+	@uploads {
+		method POST
+		path /portal/*
+	}
+	handle @uploads {
+		request_body {
+			max_size 32MB
+		}
+		reverse_proxy uploads:3000 {
+			# The login limits rely on this address, so whatever the visitor claims is replaced [L4].
+			header_up X-Forwarded-For {remote_host}
+			# Only a few at once, because the site keeps each one in memory. Only this number counts:
+			# broken requests must not close the portal for others.
+			fail_duration 1s
+			max_fails 1000000
+			unhealthy_request_count 6
+		}
+	}
+	handle {
+		request_body {
+			max_size 100KB
+		}
+		reverse_proxy app:3000 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	handle_errors {
+		header Content-Type "text/plain; charset=utf-8"
+		respond "This did not work. Please try again in a minute. ({err.status_code})" {err.status_code}
+	}
+}

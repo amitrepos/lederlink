@@ -73,7 +73,8 @@ Each step needs your approval first.
 - [ ] 5.4 Server, HTTPS, Parameter Store, backups, Postgres with `log_min_messages=fatal`. Run `backup:check` after every nightly backup and send an alert when it fails. Set `BACKUP_KEY` on a new server before restoring (C2, C3)
 - [x] 5.4a Login protection before going live: delete old login attempts on a timer, scramble stored addresses with a secret key, count IPv6 addresses by network, keep personal data and password hashes out of error logs
 - [x] 5.4b Automatic tests for backup and restore, and encrypted backups (C3)
-- [ ] 5.4c Web server settings: the 32 MB upload limit only for the portal, and a limit on uploads at the same time
-- [ ] 5.5 Staging, release, health check, rollback test
+- [x] 5.4c Web server settings: the 32 MB upload limit only for the portal, and a limit on uploads at the same time
+- [ ] 5.4d Small points from the reviews of pull request 1: tests that a supplier cannot open staff pages or import files, and that disabled staff and suppliers get no emails; break the code for emails, reports and files on purpose too; old orders stay editable; larger touch areas in the portal bar; photo links say that they open a new tab; tell staff that documents keep their hidden details (author, comments); refuse a `SITE_URL` without HTTPS on a server
+- [ ] 5.5 Staging, release, health check, rollback test. The server trial (`npm run test:server`) must also pass on Linux, on GitHub
 - [ ] 5.6 Finish the "before real customers" list in the requirements
 - [ ] 5.7 Pilot with one brand and one supplier

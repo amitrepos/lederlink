@@ -126,6 +126,8 @@ export async function unseal(from, label, to) {
 
 /** The database runs in Docker. Its own tools always fit its version. */
 export function databaseContainer() {
+  // On the server the database has no open port, so its name comes from the settings there.
+  if (process.env.DATABASE_CONTAINER) return process.env.DATABASE_CONTAINER;
   const filter = `publish=${url.port || 5432}`;
   const { stdout } = spawnSync('docker', ['ps', '-q', '--filter', filter], { encoding: 'utf8' });
   const found = stdout?.trim();

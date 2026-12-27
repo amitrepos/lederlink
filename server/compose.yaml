@@ -1,0 +1,88 @@
+# The live site on one server. Use it through site.sh, for example: ./site.sh ps
+# Settings are in .env and .env.backup next to this file, never in git.
+name: ${PROJECT:-lederlink-live}
+
+x-service: &service
+  restart: unless-stopped
+  # Without a limit, the logs would fill the disk one day.
+  logging: { driver: json-file, options: { max-size: 10m, max-file: '3' } }
+
+services:
+  web:
+    <<: *service
+    image: ${IMAGES:?}-web:${VERSION:?}
+    # Not on IPv6: Docker would hide the addresses of those visitors, and the login limits need them.
+    ports: ['0.0.0.0:${HTTP_PORT:-80}:80', '0.0.0.0:${HTTPS_PORT:-443}:443']
+    environment: { DOMAIN: '${DOMAIN:?}' }
+    volumes: ['${DATA:?}/web:/data']
+    depends_on: [app]
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:2019/config/']
+      interval: 5s
+      timeout: 3s
+      retries: 6
+    networks: [outside]
+
+  app:
+    <<: *service
+    image: ${IMAGES:?}-app:${VERSION:?}
+    env_file: .env
+    environment: &settings
+      DATABASE_URL: postgres://lederlink:${DB_PASSWORD:?}@db:5432/${DB_NAME:-lederlink}
+      UPLOAD_DIR: /data/uploads
+    volumes: ['${DATA:?}/${UPLOADS:-uploads}:/data/uploads']
+    depends_on: { db: { condition: service_healthy } }
+    mem_limit: ${APP_MEMORY:-900m}
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:3000/api/health']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      # A second name for uploads, so the web server can count them on their own.
+      outside: { aliases: [uploads] }
+      inside:
+
+  db:
+    <<: *service
+    image: postgres:17-alpine
+    # Its own log would repeat values from failed queries, such as emails.
+    command: postgres -c log_min_messages=fatal
+    environment:
+      POSTGRES_USER: lederlink
+      POSTGRES_DB: lederlink
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    # No port is open: only the site and the backups reach it.
+    volumes: ['${DATA:?}/database:/var/lib/postgresql/data']
+    mem_limit: 400m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U lederlink']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [inside]
+
+  # Runs only for database changes and backups, then it is gone.
+  tools:
+    image: ${IMAGES:?}-tools:${VERSION:?}
+    profiles: [tools]
+    # The site itself never gets the key of the backups.
+    env_file: [.env, .env.backup]
+    environment:
+      <<: *settings
+      DATABASE_CONTAINER: ${PROJECT:-lederlink-live}-db-1
+      BACKUP_DIR: /data/backups
+      RESTORE_DIR: /data/restored
+    volumes:
+      - ${DATA:?}/${UPLOADS:-uploads}:/data/uploads
+      - ${DATA:?}/backups:/data/backups
+      - ${DATA:?}/restored:/data/restored
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [inside]
+
+networks:
+  outside:
+  # The database cannot reach the internet from here.
+  inside: { internal: true }
