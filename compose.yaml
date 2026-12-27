@@ -1,0 +1,18 @@
+# Local database only. It listens on this computer alone, so it needs no password.
+name: lederlink
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: lederlink
+      POSTGRES_DB: lederlink
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports: ['127.0.0.1:5433:5432']
+    volumes: ['db:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U lederlink']
+      interval: 1s
+      timeout: 3s
+      retries: 40
+volumes:
+  db:

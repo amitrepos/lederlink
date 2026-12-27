@@ -1,0 +1,25 @@
+#!/bin/sh
+# Full tests before every push. GitHub repeats them and adds browser tests and AI reviews.
+unset GIT_DIR GIT_WORK_TREE
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+while read -r _ local_sha remote_ref remote_sha; do
+  # The very first push of main to an empty repository is allowed.
+  if [ "$remote_ref" = refs/heads/main ] && [ -n "$(echo "$remote_sha" | tr -d 0)" ]; then
+    echo "BLOCKED: main changes only through a pull request." >&2
+    exit 1
+  fi
+  [ -z "$(echo "$local_sha" | tr -d 0)" ] && continue # deleting a branch
+  node scripts/check-secrets.mjs --commits "$local_sha" --not --remotes || { echo "BLOCKED: see above." >&2; exit 1; }
+done
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "BLOCKED: some changes are not committed, so the tests would not match what you push." >&2
+  exit 1
+fi
+
+echo "Running all checks and tests..."
+node scripts/run-parallel.mjs check test || {
+  echo "BLOCKED: a check failed, a test failed or coverage is below 100%. See above." >&2
+  exit 1
+}

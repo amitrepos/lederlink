@@ -1,0 +1,105 @@
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from '@/config';
+
+const example = parseEnv(readFileSync('.env.example', 'utf8')) as Record<string, string>;
+
+describe('settings [W6]', () => {
+  it('accepts .env.example as it is', () => {
+    expect(loadConfig(example)).toEqual({
+      SITE_URL: 'http://localhost:3000',
+      COMPANY_NAME: 'Lederlink (placeholder)',
+      COMPANY_ADDRESS: 'Address to follow, Berlin',
+      CONTACT_EMAIL: 'hello@lederlink.example',
+      CONTACT_WHATSAPP: '+49 000 000000',
+      DATABASE_URL: 'postgres://lederlink@127.0.0.1:5433/lederlink',
+      UPLOAD_DIR: './uploads',
+      EMAIL_ENABLED: false,
+      EMAIL_API_KEY: undefined,
+      GOOGLE_SHEETS_KEY: undefined,
+    });
+  });
+
+  it('reads the real environment by default, each time it is called', () => {
+    for (const [key, value] of Object.entries(example)) process.env[key] = value;
+    process.env.COMPANY_NAME = 'First name';
+    expect(loadConfig().COMPANY_NAME).toBe('First name');
+    process.env.COMPANY_NAME = 'Second name';
+    expect(loadConfig().COMPANY_NAME).toBe('Second name');
+  });
+
+  it.each([
+    'SITE_URL',
+    'COMPANY_NAME',
+    'COMPANY_ADDRESS',
+    'CONTACT_EMAIL',
+    'CONTACT_WHATSAPP',
+    'DATABASE_URL',
+    'UPLOAD_DIR',
+    'EMAIL_ENABLED',
+  ])('names %s when it is missing', (key) => {
+    expect(() => loadConfig({ ...example, [key]: undefined })).toThrow(`- ${key}: `);
+  });
+
+  it.each([
+    ['SITE_URL', 'localhost:3000'],
+    ['SITE_URL', 'javascript:alert(1)'],
+    ['SITE_URL', 'xhttp://lederlink.example'],
+    ['SITE_URL', 'httpsx://lederlink.example'],
+    ['COMPANY_NAME', '   '],
+    ['COMPANY_ADDRESS', ''],
+    ['CONTACT_EMAIL', 'not-an-email'],
+    ['CONTACT_WHATSAPP', '0170 1234567'],
+    ['CONTACT_WHATSAPP', 'x+49 000 000000'],
+    ['CONTACT_WHATSAPP', '+49 000 000000x'],
+    ['DATABASE_URL', 'mysql://localhost/lederlink'],
+    ['DATABASE_URL', 'xpostgres://localhost/lederlink'],
+    ['DATABASE_URL', 'postgresx://localhost/lederlink'],
+    ['EMAIL_ENABLED', 'yes'],
+  ])('refuses %s = "%s"', (key, value) => {
+    expect(() => loadConfig({ ...example, [key]: value })).toThrow(`- ${key}: `);
+  });
+
+  it('lists every problem, one per line, with a hint', () => {
+    expect(() => loadConfig({ ...example, COMPANY_NAME: '', CONTACT_WHATSAPP: 'none' })).toThrow(
+      /^Settings are missing or wrong\. Check the \.env file:\n- COMPANY_NAME: .+\n- CONTACT_WHATSAPP: use the form \+49 000 000000$/,
+    );
+  });
+
+  it('accepts both spellings of a Postgres address', () => {
+    const url = 'postgresql://localhost/lederlink';
+    expect(loadConfig({ ...example, DATABASE_URL: url }).DATABASE_URL).toBe(url);
+  });
+
+  it('accepts a secure site address', () => {
+    const url = 'https://lederlink.example';
+    expect(loadConfig({ ...example, SITE_URL: url }).SITE_URL).toBe(url);
+  });
+
+  it('removes stray spaces', () => {
+    const config = loadConfig({
+      ...example,
+      COMPANY_NAME: ' Lederlink ',
+      GOOGLE_SHEETS_KEY: ' abc ',
+    });
+    expect(config.COMPANY_NAME).toBe('Lederlink');
+    expect(config.GOOGLE_SHEETS_KEY).toBe('abc');
+  });
+
+  it('needs an email key only when email is on', () => {
+    expect(() => loadConfig({ ...example, EMAIL_ENABLED: 'true' })).toThrow(
+      '- EMAIL_API_KEY: needed when EMAIL_ENABLED is true',
+    );
+    const config = loadConfig({ ...example, EMAIL_ENABLED: 'true', EMAIL_API_KEY: 'abc' });
+    expect(config).toMatchObject({ EMAIL_ENABLED: true, EMAIL_API_KEY: 'abc' });
+  });
+
+  it('never shows the wrong value, because it could be a secret', () => {
+    const url = new URL('mysql://host/db');
+    url.password = 'hunter2';
+    expect(() => loadConfig({ ...example, DATABASE_URL: url.href })).toThrow(
+      expect.not.objectContaining({ message: expect.stringContaining('hunter2') }),
+    );
+  });
+});

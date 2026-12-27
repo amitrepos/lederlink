@@ -1,0 +1,63 @@
+name: Owner approval
+
+# Sensitive changes need the label "owner-approved" from a person listed in the repository variable APPROVERS [Q4].
+# GitHub does not let people approve their own pull request, and a label works for that case too.
+# This runs the version on main and never runs code from the change.
+#
+# The approval belongs to one exact commit. New commits start without it.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
+jobs:
+  decide:
+    # Other labels, and edits that keep the target branch, change nothing.
+    if: >-
+      (github.event.action != 'edited' || github.event.changes.base) &&
+      (!endsWith(github.event.action, 'labeled') || github.event.label.name == 'owner-approved')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '${{ github.event.pull_request.base.sha }}', persist-credentials: false }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          ACTION: ${{ github.event.action }}
+          WHO: ${{ github.event.sender.login }}
+          FILES: ${{ github.event.pull_request.changed_files }}
+          APPROVERS: ${{ vars.APPROVERS }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          status() { gh api "$api/statuses/$HEAD" -f context='Owner approval' -f state="$1" -f description="$2" > /dev/null; }
+
+          if [ "$ACTION" = labeled ] && [[ ",$APPROVERS," == *",$WHO,"* ]]; then
+            status success "Approved by $WHO"
+            exit 0
+          fi
+
+          # Take an old label away, so approving again is one click.
+          if [ "$ACTION" = synchronize ] || [ "$ACTION" = reopened ]; then
+            gh api "$api/issues/$PR/labels" --jq '.[].name' > /tmp/labels
+            if grep -qx owner-approved /tmp/labels; then
+              gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label owner-approved
+            fi
+          fi
+
+          # GitHub lists at most 3,000 files. A longer list could hide something, so it needs approval.
+          gh api --paginate "$api/pulls/$PR/files" --jq '.[].filename' > /tmp/files
+          gh api --paginate "$api/pulls/$PR/files" --jq '.[].previous_filename // empty' > /tmp/renamed
+          if [ "$(wc -l < /tmp/files)" -eq "$FILES" ] &&
+            [ "$(cat /tmp/files /tmp/renamed | node scripts/change-areas.mjs | jq .sensitive)" = false ]; then
+            status success 'Not needed for this change'
+          else
+            status failure 'Needs the label owner-approved from an owner'
+          fi

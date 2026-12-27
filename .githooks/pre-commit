@@ -1,0 +1,14 @@
+#!/bin/sh
+# Fast checks before every commit. GitHub repeats them, so skipping this gains nothing.
+unset GIT_DIR GIT_WORK_TREE
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+if [ "$(git branch --show-current)" = main ] && git rev-parse -q --verify HEAD >/dev/null; then
+  echo "BLOCKED: changes to main go through a branch. Run: git switch -c <short-name>" >&2
+  exit 1
+fi
+
+echo "Checking for passwords and keys..."
+node scripts/check-secrets.mjs --staged || { echo "BLOCKED: see above." >&2; exit 1; }
+echo "Checking the code..."
+npm run --silent check || { echo "BLOCKED: fix the problems above, then commit again." >&2; exit 1; }

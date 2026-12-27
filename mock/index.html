@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lederlink website mock</title>
+<meta name="claude:search" content="Clickable mock of the Lederlink leather sourcing website: full-screen split homepage whose photo and heading change on scroll, menu pages, a landed cost simulator with source links, and an order tracking portal with brand, supplier and admin views on sample data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#home" aria-label="Lederlink home"><b>LEDERLINK<i>.</i></b><span>Leather products sourcing consultancy</span></a>
+  <nav><a class="login" href="#connect">Client login</a>
+  <button class="burger" data-menu aria-label="Open menu"><i></i><i></i></button></nav>
+</header>
+<dialog id="menu" aria-label="Menu"><button class="x" data-close aria-label="Close">&times;</button><h2>LEDERLINK<i>.</i></h2><nav aria-label="Main"><a href="#home"><small>01</small>Home<svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg></a><a href="#about"><small>02</small>About us<svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg></a><a href="#products"><small>03</small>Products<svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg></a><a href="#economics"><small>04</small>Sourcing economics<svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg></a><a href="#approach"><small>05</small>Our approach<svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg></a><a href="#connect"><small>06</small>Lederlink Connect<svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg></a><a href="#contact"><small>07</small>Contact us<svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10M7 17 17 7"/></svg></a></nav></dialog>
+<dialog id="ap" aria-labelledby="apT"></dialog>
+<main id="view" tabindex="-1"></main>
+<footer class="foot" id="foot">
+  <b>LEDERLINK<i>.</i></b>
+  <nav aria-label="Footer"><a href="#contact">Contact</a><a href="#legal">Legal notice</a><a href="#legal">Privacy policy</a><a href="#legal">Cookie policy</a><a href="#legal">Terms of use</a></nav>
+  <small>Mock-up. Orders, people and contact details are sample data.</small>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="data.js"></script>
+<script src="pages.js"></script>
+<script src="portal.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "testRunner": "vitest",
+  "mutate": ["src/config.ts", "src/domain/**/*.ts", "src/server/access/**/*.ts"],
+  "vitest": { "configFile": "vitest.config.ts" },
+  "reporters": ["clear-text", "progress"],
+  "ignorePatterns": ["mock", "docs", ".next", "coverage"],
+  "concurrency": 4,
+  "thresholds": { "high": 95, "low": 90, "break": 90 }
+}

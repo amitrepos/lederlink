@@ -1,0 +1,10 @@
+mock
+docs
+*.md
+db/migrations
+.next
+coverage
+reports
+.stryker-tmp
+package-lock.json
+next-env.d.ts
