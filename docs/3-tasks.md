@@ -61,7 +61,7 @@ You review the result at the end of each phase before the next one starts.
 - [x] 4.6 Brand status report and internal report (E2, E3)
 - [x] 4.7 Email alerts, switched off (N1)
 - [x] 4.8 Backup and tested restore (C3)
-- [ ] 4.9 Full security review and test quality run (P1, P2, P3, P4, P5, P6)
+- [x] 4.9 Full security review and test quality run (P1, P2, P3, P4, P5, P6)
 
 **You check:** a complete trial with sample data, including one import of a real brand file.
 
@@ -70,9 +70,10 @@ Each step needs your approval first.
 - [ ] 5.1 Create the GitHub organisation (you), scan everything, first push
 - [ ] 5.2 Switch on blocking rules, AI reviews, push protection and the approver list. Repeat 0.9 on GitHub, including a forced approval attempt
 - [ ] 5.3 Open the AWS account (you), billing alerts first
-- [ ] 5.4 Server, HTTPS, Parameter Store, backups, Postgres with `log_min_messages=fatal` (C2, C3)
+- [ ] 5.4 Server, HTTPS, Parameter Store, backups, Postgres with `log_min_messages=fatal`. Run `backup:check` after every nightly backup and send an alert when it fails. Set `BACKUP_KEY` on a new server before restoring (C2, C3)
 - [x] 5.4a Login protection before going live: delete old login attempts on a timer, scramble stored addresses with a secret key, count IPv6 addresses by network, keep personal data and password hashes out of error logs
-- [ ] 5.4b Automatic tests for backup and restore, encrypted backups, the 32 MB upload limit only for the portal, and a limit on uploads at the same time in the web server
+- [x] 5.4b Automatic tests for backup and restore, and encrypted backups (C3)
+- [ ] 5.4c Web server settings: the 32 MB upload limit only for the portal, and a limit on uploads at the same time
 - [ ] 5.5 Staging, release, health check, rollback test
 - [ ] 5.6 Finish the "before real customers" list in the requirements
 - [ ] 5.7 Pilot with one brand and one supplier

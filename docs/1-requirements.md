@@ -141,7 +141,7 @@ These rules must never fail. Each one has its own tests.
 
 - **C1** Everything runs locally first.
 - **C2** Later, one small AWS server within the free plan. Target: no AWS cost for six months.
-- **C3** A nightly database backup is kept outside the server, and restoring it is tested. Until the server exists, `npm run backup` makes one on this computer and `npm run backup:check` restores it into a test database.
+- **C3** A nightly database backup is kept outside the server, and restoring it is tested. Until the server exists, `npm run backup` makes one on this computer and `npm run backup:check` restores it into a test database. Backups are kept for 14 days, and the newest three always. On a real server they must be encrypted with `BACKUP_KEY`, and a damaged or incomplete one is refused.
 
 ## 9. Not in the first version
 
