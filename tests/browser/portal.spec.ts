@@ -14,7 +14,9 @@ async function logIn(page: Page, email: string, password = PASSWORD) {
 }
 const logInAs = async (page: Page, who: string) => {
   await logIn(page, `${who}@demo.example`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Orders' })).toBeVisible();
+  // Checking a password is slow on purpose, and slower still while other tests run.
+  const orders = page.getByRole('heading', { level: 1, name: 'Orders' });
+  await expect(orders).toBeVisible({ timeout: 15_000 });
 };
 const visitor = async (browser: Browser) => (await browser.newContext()).newPage();
 
