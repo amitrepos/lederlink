@@ -22,8 +22,10 @@ export const sentFiles = (values: unknown[]) =>
 const TOO_LARGE = `A file can have at most ${MAX_FILE_MB} MB. Choose a smaller one`;
 
 /** Whose photos are being worked on. Everything that waits stays in the memory of the server. */
-const senders = new Set<number>();
-export const MOST_SENDERS = 10;
+const uploads: number[] = [];
+export const MOST_UPLOADS = 10;
+/** People in one factory often share a login, but one login must not block all others. */
+export const MOST_PER_LOGIN = 3;
 
 /** Checked and cleaned before anything is saved [P5]. */
 export async function readPhotos(
@@ -33,13 +35,14 @@ export async function readPhotos(
   if (photos.length > MOST_PHOTOS) return { error: `Send at most ${MOST_PHOTOS} photos` };
   if (photos.some(({ size }) => size > megabytes(MAX_FILE_MB))) return { error: TOO_LARGE };
   if (photos.length === 0) return { pictures: [] };
-  if (senders.has(sender) || senders.size >= MOST_SENDERS)
+  const own = uploads.filter((id) => id === sender).length;
+  if (own >= MOST_PER_LOGIN || uploads.length >= MOST_UPLOADS)
     return { error: 'Other photos are still being worked on. Try again in a minute' };
-  senders.add(sender);
+  uploads.push(sender);
   try {
     return await cleanPhotos(photos);
   } finally {
-    senders.delete(sender);
+    uploads.splice(uploads.indexOf(sender), 1);
   }
 }
 

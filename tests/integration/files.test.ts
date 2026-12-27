@@ -13,7 +13,14 @@ import { findFile, listDocuments } from '@/server/access/files';
 import { findOrder, listUpdates } from '@/server/access/orders';
 import { currentDb, database } from '@/server/db/client';
 import { auditLog, files, orders } from '@/server/db/schema';
-import { addDocument, MOST_SENDERS, readPhotos, sentFiles, shareDocument } from '@/server/files';
+import {
+  addDocument,
+  MOST_PER_LOGIN,
+  MOST_UPLOADS,
+  readPhotos,
+  sentFiles,
+  shareDocument,
+} from '@/server/files';
 import { updateOrder } from '@/server/orders';
 import { cleanPicture, withStored } from '@/server/storage';
 import {
@@ -193,17 +200,19 @@ describe('photos [U1, P5]', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it('are worked on for one person once, and for ten people at most', async () => {
+  it('are worked on for three uploads per login and ten in all, then others must wait', async () => {
     const busy = { error: expect.stringContaining('Try again in a minute') };
     const photos = [fileOf(photo, 'a.jpg')];
-    const people = Array.from({ length: MOST_SENDERS + 1 }, (_, id) => id);
-    const results = await Promise.all([...people, 0].map((id) => readPhotos(id, photos)));
-    expect(results.filter((result) => 'pictures' in result)).toHaveLength(MOST_SENDERS);
-    expect(results.slice(-2)).toEqual([busy, busy]);
-    expect(await readPhotos(0, photos), 'free again').toHaveProperty('pictures');
-    const [one, two] = await Promise.all([readPhotos(0, photos), readPhotos(0, photos)]);
-    expect(one).toHaveProperty('pictures');
-    expect(two).toEqual(busy);
+    const send = (logins: number[]) => Promise.all(logins.map((id) => readPhotos(id, photos)));
+    const good = { pictures: [expect.any(Buffer)] };
+    // The fourth of one login waits, but another login does not.
+    expect(await send([1, 1, 1, 1, 2])).toEqual([good, good, good, busy, good]);
+    const many = Array.from({ length: MOST_UPLOADS + 1 }, (_, id) => id);
+    expect(await send(many)).toEqual([...many.slice(1).map(() => good), busy]);
+    expect(await send([1, 1, 1]), 'free again').toEqual([good, good, good]);
+    expect(await readPhotos(1, [fileOf('no picture', 'a.jpg')])).toHaveProperty('error');
+    expect(await send([1, 1, 1]), 'free after an error too').toEqual([good, good, good]);
+    expect([MOST_PER_LOGIN, MOST_UPLOADS]).toEqual([3, 10]);
   }, 30_000);
 
   it('and updates cannot fill the server: 20 per order can wait', async () => {
