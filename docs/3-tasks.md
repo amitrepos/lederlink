@@ -31,12 +31,12 @@ You review the result at the end of each phase before the next one starts.
 **You check:** the site on your laptop and phone.
 
 ## Phase 2: login and permissions
-- [ ] 2.1 Users, brands, suppliers, factories (P1)
-- [ ] 2.2 Login, logout, attempt limits (L2, L4)
-- [ ] 2.2a Before login goes live: allow only our own scripts to run (content security policy)
-- [ ] 2.3 Invitations, resets, disabling accounts, admin-only user management (A3, L1, L3, L5)
-- [ ] 2.4 Access list and order filter, with tests for all four user types (A1, A2, P1, P2, P4)
-- [ ] 2.5 Activity log (U5)
+- [x] 2.1 Users, brands, suppliers, factories (P1)
+- [x] 2.2 Login, logout, attempt limits (L2, L4)
+- [x] 2.2a Before login goes live: allow only our own scripts to run (content security policy)
+- [x] 2.3 Invitations, resets, disabling accounts, admin-only user management (A3, L1, L3, L5)
+- [x] 2.4 Access list and order filter, with tests for all four user types (A1, A2, P1, P2, P4)
+- [x] 2.5 Activity log (U5)
 
 **You check:** log in as each user type and try to open someone else's order.
 
@@ -47,6 +47,7 @@ You review the result at the end of each phase before the next one starts.
 - [ ] 3.4 Supplier update screen, phone first (U1)
 - [ ] 3.5 Check queue: verify or send back (U2, U3, U4)
 - [ ] 3.6 Brand dashboard (P1, P2, P3)
+- [ ] 3.6a Show orders page by page, so the list stays fast
 - [ ] 3.7 Duty rate editor (S7), including the dates now written in the simulator text
 
 **You check:** a full order, from supplier update to brand view.
@@ -70,6 +71,7 @@ Each step needs your approval first.
 - [ ] 5.2 Switch on blocking rules, AI reviews, push protection and the approver list. Repeat 0.9 on GitHub, including a forced approval attempt
 - [ ] 5.3 Open the AWS account (you), billing alerts first
 - [ ] 5.4 Server, HTTPS, Parameter Store, backups (C2, C3)
+- [ ] 5.4a Login protection before going live: delete old login attempts on a timer, scramble stored addresses with a secret key, count IPv6 addresses by network, keep personal data and password hashes out of error logs
 - [ ] 5.5 Staging, release, health check, rollback test
 - [ ] 5.6 Finish the "before real customers" list in the requirements
 - [ ] 5.7 Pilot with one brand and one supplier

@@ -13,6 +13,17 @@ export const wholeNumber = (value: number) => NUMBER.format(value);
 /** Turns "2026-12-27" into "27 December 2026". */
 export const longDate = (isoDate: string) => DAY.format(new Date(`${isoDate}T00:00:00Z`));
 
+const MOMENT = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Europe/Berlin',
+});
+export const berlinTime = (moment: Date) => MOMENT.format(moment);
+
+/** Reads a number from a web address. Anything else gives undefined, which means "not found". */
+export const readId = (text: string | undefined) =>
+  text !== undefined && /^[1-9]\d{0,8}$/.test(text) ? Number(text) : undefined;
+
 /** Reads what a visitor typed. Empty, unreadable or out of range gives undefined, never a guess. */
 export function readNumber(text: string, lowest: number, highest: number): number | undefined {
   const value = text.trim() === '' ? NaN : Number(text);

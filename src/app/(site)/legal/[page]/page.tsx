@@ -48,6 +48,12 @@ const PAGES = new Map<string, LegalPage>([
             We do not track visitors and do not use advertising or analytics tools. Fonts and images
             come from our own server. What you enter in the cost simulator stays in your browser.
           </p>
+          <h2>Lederlink Connect</h2>
+          <p>
+            For people with a login we store the name, the email address and what they do in the
+            portal. To stop password guessing, we keep a scrambled form of the email and internet
+            address of each login attempt for 24 hours.
+          </p>
           <h2>Contacting us</h2>
           <p>
             If you write to us by email or WhatsApp, we use your details to answer you. WhatsApp
@@ -66,7 +72,13 @@ const PAGES = new Map<string, LegalPage>([
     'cookies',
     {
       title: 'Cookie policy',
-      body: () => <p>The public pages of this website do not set cookies.</p>,
+      body: () => (
+        <p>
+          The public pages of this website do not set cookies. After you log in to Lederlink
+          Connect, one necessary cookie keeps you logged in for up to 7 days. It is removed when you
+          log out.
+        </p>
+      ),
     },
   ],
   [

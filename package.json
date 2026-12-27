@@ -9,9 +9,10 @@
   },
   "scripts": {
     "local": "node scripts/local.mjs",
-    "dev": "next dev",
+    "dev": "next dev -H 127.0.0.1",
+    "demo": "node scripts/demo.mjs",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 127.0.0.1",
     "db:up": "docker compose up -d --wait",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",

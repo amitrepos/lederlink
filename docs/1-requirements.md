@@ -51,14 +51,17 @@ The approved mock in `mock/` is the reference for layout and wording.
 ### Login
 - **L1** Admins create accounts. There is no open sign-up.
 - **L2** Login uses email and password, owned by us and stored in our database.
-- **L3** Invitations and password resets use one-time links that expire. While email is off, the admin copies the link and sends it personally.
-- **L4** Repeated failed logins are slowed down or blocked.
+- **L3** Invitations and password resets use one-time links that expire. While email is off, the admin copies the link and sends it personally. An invitation is valid for 7 days, a reset for 24 hours. A new link cancels the earlier one.
+- **L4** Repeated failed logins are blocked for 15 minutes: after 5 failures for one account from one address, 30 from one address, or 50 for one account.
 - **L5** An admin can disable an account, which ends its sessions immediately.
+- **L6** A password has at least 12 characters. A login lasts 7 days. A new password ends all earlier logins. When an admin changes someone's email, the old password, logins and links end and the new address gets its own link.
+- **L7** The first admin comes from a setting. The server prints a one-time link for that person until they have chosen a password.
 
 ### Access by user type
 - **A1** There are four user types: admin, operations, supplier and brand. Each user has exactly one.
 - **A2** Access follows this table. Anything not listed is refused.
 - **A3** Only admins can create users or change a user type. The last active admin cannot be disabled or changed to another type.
+- **A4** When a brand or supplier is switched off, its users cannot use the portal.
 
 | Action | Admin | Operations | Supplier | Brand |
 |---|---|---|---|---|

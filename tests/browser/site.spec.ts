@@ -26,6 +26,9 @@ for (const path of PAGES) {
   }) => {
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(error.message));
+    page.on('console', (message) => {
+      if (/Content Security Policy/i.test(message.text())) problems.push(message.text());
+    });
     page.on('request', (request) => {
       if (!request.url().startsWith(baseURL!) && !request.url().startsWith('data:'))
         problems.push(`outside request: ${request.url()}`);

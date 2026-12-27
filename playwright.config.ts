@@ -14,7 +14,9 @@ export default defineConfig({
   webServer: {
     // Built with one name and started with another: settings must not be baked in [W6].
     command:
-      'COMPANY_NAME="Name at build" npm run build && COMPANY_NAME="Name at start" npm run start -- -p 3100 -H 127.0.0.1',
+      'node scripts/demo.mjs --fresh && COMPANY_NAME="Name at build" npm run build && COMPANY_NAME="Name at start" npm run start -- -p 3100 -H 127.0.0.1',
+    // Its own database with demo data, so tests never touch the data you work with.
+    env: { DATABASE_URL: 'postgres://lederlink@127.0.0.1:5433/lederlink_browser_test' },
     url: `${url}/api/health`,
     timeout: 120_000,
     reuseExistingServer: false,

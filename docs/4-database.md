@@ -80,7 +80,7 @@ These are the lists admins edit. [O2, O3]
 | `item`, `quantity` | For example Card holder, black, 3,000 |
 | `start_date` | Planned dates count from here |
 | `state` | `active` or `cancelled` |
-| `import_id` | Which import it came from. Empty if typed in |
+| `import_id` | Which import it came from. Empty if typed in. Added in Phase 4 |
 | `created_by`, `created_at` | Who and when |
 
 **`order_stages`**: the order's own copy of its stages [O4]
@@ -167,7 +167,7 @@ What each user type may do is listed under "Access by user type" in the [require
 
 **`audit_log`**: `id`, `user_id`, `action`, `table_name`, `row_id`, `before`, `after`, `created_at`
 
-It covers orders, updates, users, stages and duty rates. If there is ever a dispute, it shows who changed what and when.
+It covers orders, updates, users, companies, stages and duty rates. The database refuses to change or delete an entry. `user_id` is empty when the server itself did it. Passwords and links never appear in it. If there is ever a dispute, it shows who changed what and when.
 
 ## 9. Login and simulator
 

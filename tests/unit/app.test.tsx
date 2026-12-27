@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import HomePage from '@/app/(home)/page';
 import AboutPage from '@/app/(site)/about/page';
 import ApproachPage from '@/app/(site)/approach/page';
-import ConnectPage from '@/app/(site)/connect/page';
 import ContactPage from '@/app/(site)/contact/page';
 import SiteLayout from '@/app/(site)/layout';
 import LegalPage, { generateMetadata as legalMetadata } from '@/app/(site)/legal/[page]/page';
@@ -14,6 +13,7 @@ import ProductsPage from '@/app/(site)/products/page';
 import RootLayout, { generateMetadata } from '@/app/layout';
 import NotFound from '@/app/not-found';
 import { register } from '@/instrumentation';
+import * as firstAdmin from '@/server/first-admin';
 import * as photos from '@/server/photos';
 
 vi.mock('next/font/google', () => ({
@@ -71,7 +71,6 @@ describe('pages [W1]', () => {
     [<AboutPage key="about" />, 'European eyes, on the ground in Asia.'],
     [<ProductsPage key="products" />, 'Leather products, and everything they are made of.'],
     [<ApproachPage key="approach" />, 'One plan, from brief to delivery.'],
-    [<ConnectPage key="connect" />, 'Lederlink Connect'],
     [<NotFound key="missing" />, 'This page does not exist'],
   ])('page %# has one main heading', (page, title) => {
     const html = renderToStaticMarkup(page);
@@ -141,8 +140,10 @@ describe('server start', () => {
   it('stops the server when a setting is wrong', async () => {
     const exit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const welcome = vi.spyOn(firstAdmin, 'welcomeFirstAdmin').mockResolvedValue();
     vi.stubEnv('NEXT_RUNTIME', 'nodejs');
     await register();
+    expect(welcome).toHaveBeenCalledOnce();
     expect(exit).not.toHaveBeenCalled();
 
     vi.stubEnv('CONTACT_EMAIL', '');

@@ -41,7 +41,7 @@ Business rules live in `src/domain`, separate from screens. They can then be tes
 
 Settings are read when the server starts, not built into the pages. The app refuses to start if a required setting is missing, and names the missing one.
 
-`SITE_URL`, `COMPANY_NAME`, `COMPANY_ADDRESS`, `CONTACT_EMAIL`, `CONTACT_WHATSAPP`, `DATABASE_URL`, `UPLOAD_DIR`, `EMAIL_ENABLED`, `EMAIL_API_KEY`, `GOOGLE_SHEETS_KEY` (optional)
+`SITE_URL`, `COMPANY_NAME`, `COMPANY_ADDRESS`, `CONTACT_EMAIL`, `CONTACT_WHATSAPP`, `DATABASE_URL`, `UPLOAD_DIR`, `EMAIL_ENABLED`, `EMAIL_API_KEY`, `GOOGLE_SHEETS_KEY` (optional), `FIRST_ADMIN_EMAIL` (optional)
 
 `.env.example` lists them all with placeholders.
 
@@ -79,8 +79,10 @@ A row with the same brand, purchase order number and item as an existing order i
 
 ## 5. Security
 
-- Passwords are hashed with Argon2id. Sessions are stored in Postgres, with secure, HTTP-only cookies. [L2]
-- Login attempts are limited by account and by address. [L4]
+- Passwords are hashed with Argon2id, which is built into Node. Sessions are stored in Postgres, with secure, HTTP-only cookies. [L2]
+- Login attempts are limited by account and by address. An unknown email gets the same answer in the same time as a wrong password. Attempts are deleted after 24 hours. [L4]
+- The visitor's address is the last one in `X-Forwarded-For`, so the web server on AWS must set it itself. [L4]
+- Only our own scripts run in the browser: each page has a one-time code that every script must carry.
 - **One permission layer.** All portal data goes through functions that take the logged-in user and filter by role. Pages cannot query the database directly, and a lint rule enforces this. [P1]
 - **Access list in one file.** The table in requirement A2 is one short file in the code. Every action checks it, and anything not listed is refused. Adding a user type later means adding one column there. [A1, A2]
 - **Whose order it is comes from the login,** never from the web address or the form. Asking for someone else's order gives "not found", so it does not even reveal that the order exists. [P1]

@@ -1,5 +1,6 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
+import { loadConfig } from '@/config';
 import * as schema from './schema';
 
 export function connect(url: string) {
@@ -23,4 +24,17 @@ let shared: Connection | undefined;
 export function database(url: string): Connection {
   shared ??= connect(url);
   return shared;
+}
+
+/** The database from the settings. */
+export const currentDb = () => database(loadConfig().DATABASE_URL).db;
+
+export type Db = Connection['db'];
+/** Inside a transaction: everything is saved together, or nothing is. */
+export type Transaction = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** True when a name or email that must be unique already exists. */
+export function isDuplicate(error: unknown): boolean {
+  const { code, cause } = Object(error) as { code?: unknown; cause?: unknown };
+  return code === '23505' || (cause !== undefined && isDuplicate(cause));
 }

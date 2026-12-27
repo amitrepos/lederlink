@@ -1,14 +1,22 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { logInAction } from '@/app/actions';
 import { Photo } from '@/components/content/photo';
+import { ActionForm } from '@/components/portal/action-form';
+import { MAX_PASSWORD } from '@/domain/form';
+import { currentUser } from '@/server/session';
 
 export const metadata: Metadata = {
   title: 'Lederlink Connect',
   description: 'Your orders and their real status, in one place.',
 };
 
-/** Phase 2 replaces the right side with the login form. */
-export default function ConnectPage() {
+type Props = { searchParams: Promise<{ saved?: string }> };
+
+export default async function ConnectPage({ searchParams }: Props) {
+  if (await currentUser()) redirect('/portal');
+  const { saved } = await searchParams;
   return (
     <div className="connect">
       <section className="connect-intro">
@@ -25,14 +33,28 @@ export default function ConnectPage() {
         </div>
       </section>
       <section className="connect-login stack">
-        <h2 className="headline">Opening soon</h2>
-        <p className="lead">
-          Our clients and suppliers will log in here. Until then, we send you order updates
-          personally.
+        <h2 className="headline">Log in</h2>
+        {saved && <p className="done">Your password is saved. Log in with it now.</p>}
+        <ActionForm action={logInAction} button="Log in">
+          <label>
+            Email
+            <input name="email" type="email" autoComplete="username" required maxLength={200} />
+          </label>
+          <label>
+            Password
+            <input
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              maxLength={MAX_PASSWORD}
+            />
+          </label>
+        </ActionForm>
+        <p className="note">
+          Forgot your password, or no account yet? <Link href="/contact">Contact us</Link> and we
+          send you a personal link.
         </p>
-        <Link className="button" href="/contact">
-          Contact us
-        </Link>
       </section>
     </div>
   );

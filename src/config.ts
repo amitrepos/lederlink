@@ -19,6 +19,10 @@ const schema = z
     EMAIL_ENABLED: z.enum(['true', 'false']).transform((value) => value === 'true'),
     EMAIL_API_KEY: optional,
     GOOGLE_SHEETS_KEY: optional,
+    FIRST_ADMIN_EMAIL: z
+      .union([z.literal(''), z.email().toLowerCase()])
+      .optional()
+      .transform((value) => value || undefined),
   })
   .refine((settings) => !settings.EMAIL_ENABLED || settings.EMAIL_API_KEY, {
     path: ['EMAIL_API_KEY'],

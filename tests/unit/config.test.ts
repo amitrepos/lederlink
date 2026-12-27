@@ -18,7 +18,16 @@ describe('settings [W6]', () => {
       EMAIL_ENABLED: false,
       EMAIL_API_KEY: undefined,
       GOOGLE_SHEETS_KEY: undefined,
+      FIRST_ADMIN_EMAIL: undefined,
     });
+  });
+
+  it('stores the first admin in lower case, like every login [L7]', () => {
+    const settings = loadConfig({ ...example, FIRST_ADMIN_EMAIL: 'Kim@Test.example' });
+    expect(settings.FIRST_ADMIN_EMAIL).toBe('kim@test.example');
+    expect(loadConfig({ ...example, FIRST_ADMIN_EMAIL: undefined }).FIRST_ADMIN_EMAIL).toBe(
+      undefined,
+    );
   });
 
   it('reads the real environment by default, each time it is called', () => {
@@ -57,6 +66,7 @@ describe('settings [W6]', () => {
     ['DATABASE_URL', 'xpostgres://localhost/lederlink'],
     ['DATABASE_URL', 'postgresx://localhost/lederlink'],
     ['EMAIL_ENABLED', 'yes'],
+    ['FIRST_ADMIN_EMAIL', 'not-an-email'],
   ])('refuses %s = "%s"', (key, value) => {
     expect(() => loadConfig({ ...example, [key]: value })).toThrow(`- ${key}: `);
   });

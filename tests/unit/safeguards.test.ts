@@ -188,3 +188,45 @@ describe('migration order', () => {
     expect(journalProblems([{ ...first, when: 5 }], [first])).toHaveLength(1);
   });
 });
+
+describe('demo accounts, whose password is public, stay on this computer', () => {
+  const LOCAL = 'postgres://lederlink@127.0.0.1:1/lederlink';
+  const HERE = 'http://localhost:3000';
+  const demo = (env: Record<string, string | undefined>, ...options: string[]) =>
+    spawnSync('node', ['scripts/demo.mjs', ...options], {
+      env: { PATH: process.env.PATH, NODE_ENV: 'test', ...env },
+      encoding: 'utf8',
+    }).stderr;
+  const REFUSED = 'only for a database on your own computer';
+
+  it.each([
+    { DATABASE_URL: LOCAL, SITE_URL: 'https://lederlink.example' },
+    { DATABASE_URL: LOCAL },
+    { DATABASE_URL: `${LOCAL}_test`, SITE_URL: 'https://lederlink.example' },
+    { DATABASE_URL: `${LOCAL}?host=other.example`, SITE_URL: HERE },
+    { DATABASE_URL: 'postgres://lederlink@db.example/lederlink', SITE_URL: HERE },
+    { DATABASE_URL: LOCAL, SITE_URL: HERE, NODE_ENV: 'production' },
+  ])('refuses %j', (env) => {
+    expect(demo(env)).toContain(REFUSED);
+  });
+
+  it('never empties the database you work with', () => {
+    // Nothing listens on this port, so even a broken check could not delete anything.
+    expect(demo({ DATABASE_URL: LOCAL, SITE_URL: HERE }, '--fresh')).toContain('Refusing to empty');
+  });
+
+  it.each([{ DATABASE_URL: LOCAL, SITE_URL: HERE }, { DATABASE_URL: `${LOCAL}_test` }])(
+    'gets as far as connecting with %j',
+    (env) => {
+      const problem = demo(env);
+      expect(problem).not.toContain(REFUSED);
+      expect(problem).toContain('ECONNREFUSED');
+    },
+  );
+});
+
+it('the site you try out is not open to others on the same network', () => {
+  const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+  expect(scripts.dev).toContain('-H 127.0.0.1');
+  expect(scripts.start).toContain('-H 127.0.0.1');
+});
