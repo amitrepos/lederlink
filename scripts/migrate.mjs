@@ -2,7 +2,10 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
+import { hideValuesInErrors } from '../src/server/db/safe-errors.ts';
 
+// A change that does not fit the present data must not print that data [P6].
+hideValuesInErrors();
 if (!process.env.DATABASE_URL) process.loadEnvFile('.env');
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 try {

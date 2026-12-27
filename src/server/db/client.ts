@@ -1,7 +1,10 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { loadConfig } from '@/config';
+import { hideValuesInErrors } from './safe-errors';
 import * as schema from './schema';
+
+hideValuesInErrors();
 
 export function connect(url: string) {
   const pool = new Pool({

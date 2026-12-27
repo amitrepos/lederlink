@@ -70,8 +70,8 @@ Each step needs your approval first.
 - [ ] 5.1 Create the GitHub organisation (you), scan everything, first push
 - [ ] 5.2 Switch on blocking rules, AI reviews, push protection and the approver list. Repeat 0.9 on GitHub, including a forced approval attempt
 - [ ] 5.3 Open the AWS account (you), billing alerts first
-- [ ] 5.4 Server, HTTPS, Parameter Store, backups (C2, C3)
-- [ ] 5.4a Login protection before going live: delete old login attempts on a timer, scramble stored addresses with a secret key, count IPv6 addresses by network, keep personal data and password hashes out of error logs
+- [ ] 5.4 Server, HTTPS, Parameter Store, backups, Postgres with `log_min_messages=fatal` (C2, C3)
+- [x] 5.4a Login protection before going live: delete old login attempts on a timer, scramble stored addresses with a secret key, count IPv6 addresses by network, keep personal data and password hashes out of error logs
 - [ ] 5.4b Automatic tests for backup and restore, encrypted backups, the 32 MB upload limit only for the portal, and a limit on uploads at the same time in the web server
 - [ ] 5.5 Staging, release, health check, rollback test
 - [ ] 5.6 Finish the "before real customers" list in the requirements

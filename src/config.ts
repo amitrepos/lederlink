@@ -29,6 +29,7 @@ const schema = z
     CONTACT_WHATSAPP: z.string().regex(/^\+[\d ]{6,20}$/, 'use the form +49 000 000000'),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     UPLOAD_DIR: required,
+    SECRET_KEY: optional,
     EMAIL_ENABLED: z.enum(['true', 'false']).transform((value) => value === 'true'),
     EMAIL_API_KEY: optional,
     GOOGLE_SHEETS_KEY: optional.transform(readKey),
@@ -40,7 +41,11 @@ const schema = z
   .refine((settings) => !settings.EMAIL_ENABLED || settings.EMAIL_API_KEY, {
     path: ['EMAIL_API_KEY'],
     message: 'needed when EMAIL_ENABLED is true',
-  });
+  })
+  .refine(
+    ({ SITE_URL, SECRET_KEY = '' }) => SITE_URL.startsWith('http:') || SECRET_KEY.length >= 32,
+    { path: ['SECRET_KEY'], message: 'needs at least 32 characters on a real server' },
+  );
 
 export type Config = z.infer<typeof schema>;
 

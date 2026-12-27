@@ -3,6 +3,8 @@ name: lederlink
 services:
   db:
     image: postgres:17-alpine
+    # Its own log would repeat values from failed queries, such as emails. The site logs the reason.
+    command: postgres -c log_min_messages=fatal
     environment:
       POSTGRES_USER: lederlink
       POSTGRES_DB: lederlink

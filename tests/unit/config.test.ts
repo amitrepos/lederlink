@@ -15,6 +15,7 @@ describe('settings [W6]', () => {
       CONTACT_WHATSAPP: '+49 000 000000',
       DATABASE_URL: 'postgres://lederlink@127.0.0.1:5433/lederlink',
       UPLOAD_DIR: './uploads',
+      SECRET_KEY: undefined,
       EMAIL_ENABLED: false,
       EMAIL_API_KEY: undefined,
       GOOGLE_SHEETS_KEY: undefined,
@@ -84,7 +85,18 @@ describe('settings [W6]', () => {
 
   it('accepts a secure site address', () => {
     const url = 'https://lederlink.example';
-    expect(loadConfig({ ...example, SITE_URL: url }).SITE_URL).toBe(url);
+    const SECRET_KEY = 'x'.repeat(32);
+    expect(loadConfig({ ...example, SITE_URL: url, SECRET_KEY })).toMatchObject({
+      SITE_URL: url,
+      SECRET_KEY,
+    });
+  });
+
+  it('needs a long secret on a real server [L4]', () => {
+    for (const SECRET_KEY of [undefined, '', 'x'.repeat(31)])
+      expect(() =>
+        loadConfig({ ...example, SITE_URL: 'https://lederlink.example', SECRET_KEY }),
+      ).toThrow('- SECRET_KEY: needs at least 32 characters on a real server');
   });
 
   it('removes stray spaces', () => {
