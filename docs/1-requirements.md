@@ -43,7 +43,7 @@ The approved mock in `mock/` is the reference for layout and wording.
 - **S4** Production cost can be the same everywhere or entered per country.
 - **S5** Switches between today's duty and duty with the EU-India agreement.
 - **S6** Each rate shows its reason, source link and the date it was checked.
-- **S7** Admins can edit rates, sources and check dates. A changed rate is never shown as "checked" until an admin records a new check.
+- **S7** Admins can edit rates, sources and check dates. A changed rate is never shown as "checked" until an admin records a new check. Admins can also edit the text about the EU-India agreement.
 - **S8** The page says what is left out: import VAT, customs handling and anti-dumping measures.
 
 ## 5. Portal
@@ -82,7 +82,7 @@ The approved mock in `mock/` is the reference for layout and wording.
 | See the activity history | Yes | No | No | No |
 
 ### Orders and stages
-- **O1** Admins and operations create and edit orders: item, quantity, brand, factory, start date.
+- **O1** Admins and operations create and edit orders: item, quantity, brand, factory, start date. A new start date moves the planned dates with it. Brand and factory cannot change after the first update, because the new company would see earlier reports. Admins can reopen a cancelled order.
 - **O2** Admins can add, rename, reorder and remove stages, and set the planned day for each.
 - **O3** Each product type has its own stage list.
 - **O4** A running order keeps the stages it started with.
@@ -93,6 +93,7 @@ The approved mock in `mock/` is the reference for layout and wording.
 - **U1** A supplier sends an update with a note, an optional photo and "this stage is complete".
 - **U2** Every update waits for a Lederlink check. The brand does not see it before that.
 - **U3** Admin or operations staff verify it, or send it back with a reason. The supplier can correct and resend.
+- **U3a** An update that contains the factory or supplier name cannot be verified. A reason that contains the brand name cannot be sent back. The item of an order may contain none of these names, and its purchase order number not the factory or supplier name. Accents, spaces, lookalike letters and invisible characters do not get around this check. Names under 6 letters count only as separate words, so staff still read every text.
 - **U4** Verifying a completed stage moves the order forward and recalculates dates.
 - **U5** The system records who sent, verified or returned each update, and when.
 
@@ -124,7 +125,7 @@ These rules must never fail. Each one has its own tests.
 - **P1** A brand sees only its own orders. A supplier sees only orders for its own factories.
 - **P2** A brand sees the factory's city and country, never its name.
 - **P3** Brands never see unverified or returned updates.
-- **P4** Suppliers do not see brand names.
+- **P4** Suppliers do not see brand names. A factory cannot move to another supplier, because its orders would move along.
 - **P5** Hidden location data is removed from photos on upload, because it could reveal the factory.
 - **P6** Passwords, keys, customer data and photos without confirmed rights never enter the code repository.
 

@@ -80,6 +80,10 @@ export async function saveCompany(
       const [before] =
         id === undefined ? [] : await tx.select().from(table).where(eq(table.id, id)).for('update');
       if (id !== undefined && !before) return { error: 'This entry no longer exists' };
+      // Its orders and their updates would move along to the new supplier [P1].
+      if (before && 'supplierId' in before && 'supplierId' in data)
+        if (before.supplierId !== data.supplierId)
+          return { error: 'A factory cannot move to another supplier. Add a new factory instead' };
       const [after] = before
         ? await tx.update(table).set(values).where(eq(table.id, before.id)).returning()
         : await tx.insert(table).values(values).returning();

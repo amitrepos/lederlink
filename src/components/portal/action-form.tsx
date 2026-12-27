@@ -1,8 +1,9 @@
 'use client';
 
 import { unstable_rethrow } from 'next/navigation';
-import { Fragment, type ReactNode, startTransition, useActionState } from 'react';
+import { Fragment, type ReactNode, startTransition, useActionState, useContext } from 'react';
 import type { FormAction, FormState } from '@/domain/form';
+import { Announce } from './announcements';
 
 type Props = {
   action: FormAction;
@@ -16,6 +17,7 @@ type Props = {
 type State = FormState & { round?: number };
 
 export function ActionForm({ action, button, clear = false, outline = false, children }: Props) {
+  const announce = useContext(Announce);
   const [state, send, sending] = useActionState<State, FormData>(async (previous, data) => {
     const { round = 0 } = previous;
     // A link is shown only once, so a failed next entry must not take it away.
@@ -23,6 +25,7 @@ export function ActionForm({ action, button, clear = false, outline = false, chi
     try {
       const result = await action(previous, data);
       if (result.error) return { ...kept, ...result, round };
+      if (result.done) announce(result.done);
       return { ...result, round: clear ? round + 1 : round };
     } catch (problem) {
       unstable_rethrow(problem); // Leading to another page also arrives here.

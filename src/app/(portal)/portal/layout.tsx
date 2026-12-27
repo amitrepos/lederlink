@@ -10,8 +10,11 @@ export const metadata: Metadata = { robots: { index: false } };
 
 const PAGES = [
   { href: '/portal/orders', name: 'Orders', action: 'seeOrders' },
+  { href: '/portal/updates', name: 'Updates to check', action: 'verifyUpdates' },
   { href: '/portal/users', name: 'Users', action: 'manageUsers' },
   { href: '/portal/companies', name: 'Brands and suppliers', action: 'manageCompanies' },
+  { href: '/portal/stages', name: 'Stages', action: 'changeSetup' },
+  { href: '/portal/rates', name: 'Duty rates', action: 'changeSetup' },
   { href: '/portal/history', name: 'Activity', action: 'seeHistory' },
 ] as const;
 

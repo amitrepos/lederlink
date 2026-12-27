@@ -7,5 +7,10 @@ export type FormState = {
 };
 export type FormAction = (previous: FormState, form: FormData) => Promise<FormState>;
 
+/** Someone else saved after this form was opened. Saving now would undo their change. */
+export const OUTDATED = {
+  error: 'Someone changed this in the meantime. Reload the page and try again',
+};
+
 export const MIN_PASSWORD = 12;
 export const MAX_PASSWORD = 200;

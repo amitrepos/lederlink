@@ -5,6 +5,7 @@ import { type Connection, database } from './db/client';
 import { dutyRates, simProducts, type Source } from './db/schema';
 
 export type DutyRate = {
+  id: number;
   country: Country;
   rateToday: number;
   rateWithDeal: number;
@@ -40,8 +41,8 @@ export async function listSimProducts(
       const rate = rates.find((item) => item.simProductId === id && item.country === country);
       // Showing 0% for a missing rate would be wrong, so this stops the page.
       if (!rate) throw new Error(`No duty rate for ${name} from ${country}`);
-      const { rateToday, rateWithDeal, reason, sources, checkedOn } = rate;
-      return { country, rateToday, rateWithDeal, reason, sources, checkedOn };
+      const { id: rateId, rateToday, rateWithDeal, reason, sources, checkedOn } = rate;
+      return { id: rateId, country, rateToday, rateWithDeal, reason, sources, checkedOn };
     }),
   }));
 }

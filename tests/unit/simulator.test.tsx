@@ -18,7 +18,8 @@ const product = (
   customsCode: '6403999600',
   defaultPrice: price,
   defaultFreight: freight,
-  rates: COUNTRIES.map((country) => ({
+  rates: COUNTRIES.map((country, index) => ({
+    id: index + 1,
     country,
     rateToday: country === 'China' ? china : country === 'India' ? india : 0,
     rateWithDeal: country === 'China' ? china : 0,

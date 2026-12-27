@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionUser } from '@/server/access/allow';
-import { findOrder, listOrders } from '@/server/access/orders';
+import { findOrder, listFinishedOrders, listOrders } from '@/server/access/orders';
 import { saveCompany, listCompanies } from '@/server/companies';
 import { database } from '@/server/db/client';
 import { listHistory } from '@/server/history';
@@ -8,7 +8,11 @@ import { createUser, findUser, listUsers, newLink, setDisabled, updateUser } fro
 import { TEST_DATABASE_URL } from './database';
 import { addBrand, addOrder, addSupplier, addUser } from './people';
 
+const everyOrder = async (user: SessionUser) => (await listOrders(user)).orders;
+/** The date stands still, so a run around midnight gives the same results. */
+const NOW = Date.now();
 const settings = () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   process.loadEnvFile('.env.example');
   vi.stubEnv('DATABASE_URL', TEST_DATABASE_URL);
 };
@@ -50,7 +54,7 @@ const SEES = [
 
 describe('who sees which orders [P1]', () => {
   it.each(SEES)('%s sees exactly their orders in the list', async (who, sees) => {
-    const numbers = (await listOrders(w[who])).map(({ orderNumber }) => orderNumber);
+    const numbers = (await everyOrder(w[who])).map(({ orderNumber }) => orderNumber);
     const mine = ORDERS.filter((order) => numbers.includes(w[order].orderNumber));
     expect(mine).toEqual(sees);
     if (who !== 'admin' && who !== 'operations') expect(numbers).toHaveLength(sees.length);
@@ -70,13 +74,27 @@ describe('who sees which orders [P1]', () => {
     'a %s without a company sees nothing',
     async (userType) => {
       const nobody: SessionUser = { id: 0, name: '', userType, brandId: null, supplierId: null };
-      expect(await listOrders(nobody)).toEqual([]);
+      expect(await everyOrder(nobody)).toEqual([]);
+      expect((await listFinishedOrders(nobody)).orders).toEqual([]);
     },
   );
 
   it('a company of the wrong kind gives no access', async () => {
     const mixed = { ...w.chennaiUser, brandId: w.names.nord.id, supplierId: null };
-    expect(await listOrders(mixed)).toEqual([]);
+    expect(await everyOrder(mixed)).toEqual([]);
+  });
+});
+
+describe('finished orders [P1, P4]', () => {
+  it('each supplier sees only its own, without the brand', async () => {
+    const [mine, other] = [w.names.chennai, w.names.hanoi];
+    const cancelled = { state: 'cancelled' } as const;
+    const own = await addOrder(w.names.nord.id, mine.factory.id, w.admin.id, cancelled);
+    await addOrder(w.names.nord.id, other.factory.id, w.admin.id, cancelled);
+    const { orders } = await listFinishedOrders(w.chennaiUser);
+    expect(orders.map(({ orderNumber }) => orderNumber)).toEqual([own.orderNumber]);
+    expect(JSON.stringify(orders)).not.toContain(w.names.nord.name);
+    expect(JSON.stringify(orders)).not.toContain(own.brandPoNumber);
   });
 });
 
@@ -85,7 +103,7 @@ describe('hidden names', () => {
     const order = await findOrder(w.nordUser, w.nordAtChennai.orderNumber);
     expect(order).toMatchObject({ city: 'Chennai', country: 'India', brand: w.names.nord.name });
     expect(order).not.toHaveProperty('factory');
-    const everything = JSON.stringify(await listOrders(w.nordUser));
+    const everything = JSON.stringify(await everyOrder(w.nordUser));
     for (const { name, factory } of [w.names.chennai, w.names.hanoi]) {
       expect(everything).not.toContain(name);
       expect(everything).not.toContain(factory.name);
@@ -96,7 +114,7 @@ describe('hidden names', () => {
     const order = await findOrder(w.chennaiUser, w.nordAtChennai.orderNumber);
     expect(order).toMatchObject({ factory: w.names.chennai.factory.name });
     expect(order).not.toHaveProperty('brand');
-    const everything = JSON.stringify(await listOrders(w.chennaiUser));
+    const everything = JSON.stringify(await everyOrder(w.chennaiUser));
     for (const hidden of [
       w.names.nord.name,
       w.names.sued.name,
@@ -108,17 +126,20 @@ describe('hidden names', () => {
 
   it.each(['admin', 'operations'] as const)('%s sees both names', async (who) => {
     expect(await findOrder(w[who], w.nordAtChennai.orderNumber)).toEqual({
+      id: w.nordAtChennai.id,
       orderNumber: w.nordAtChennai.orderNumber,
       item: w.nordAtChennai.item,
       quantity: 900,
       productType: expect.any(String),
-      startDate: '2026-11-02',
+      startDate: w.nordAtChennai.startDate,
       state: 'active',
       city: 'Chennai',
       country: 'India',
       factory: w.names.chennai.factory.name,
       brand: w.names.nord.name,
       poNumber: w.nordAtChennai.brandPoNumber,
+      stages: expect.any(Array),
+      progress: expect.objectContaining({ status: 'on track', done: 0 }),
     });
   });
 });

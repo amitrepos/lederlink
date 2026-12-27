@@ -14,13 +14,19 @@ export default async function HistoryPage({ searchParams }: Props) {
   const admin = await requireUserWho('seeHistory');
   const entries = await listHistory(admin, readId(String((await searchParams).before)));
   const { brands, suppliers } = await listCompanies(admin);
+  const factories = suppliers.flatMap((supplier) => supplier.factories);
   const nameIn = (list: { id: number; name: string }[], id: unknown) =>
     list.find((company) => company.id === id)?.name;
   /** Shows the name of a company instead of its number. */
   const named = (values: Record<string, unknown> | null) => {
     if (!values) return null;
-    const { brandId, supplierId, ...rest } = values;
-    return { ...rest, brand: nameIn(brands, brandId), supplier: nameIn(suppliers, supplierId) };
+    const { brandId, supplierId, factoryId, ...rest } = values;
+    return {
+      ...rest,
+      brand: nameIn(brands, brandId),
+      supplier: nameIn(suppliers, supplierId),
+      factory: nameIn(factories, factoryId),
+    };
   };
   return (
     <>

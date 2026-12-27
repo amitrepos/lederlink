@@ -3,23 +3,45 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
   numeric,
+  pgSequence,
   pgTable,
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import type { UserType } from '@/domain/access';
 import type { Country } from '@/domain/landed-cost';
 
-/** Bags, shoes and so on. Each type gets its own stage list later [O3]. */
+/** Bags, shoes and so on. Each type has its own stage list [O3]. */
 export const productTypes = pgTable('product_types', {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   name: text().notNull().unique(),
 });
+
+/** The stages a new order starts with. Running orders have their own copy [O2, O3, O4]. */
+export const stageTemplates = pgTable(
+  'stage_templates',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    productTypeId: integer()
+      .notNull()
+      .references(() => productTypes.id),
+    name: text().notNull(),
+    position: integer().notNull(),
+    /** Days after the start date of the order. */
+    plannedDay: integer().notNull(),
+  },
+  (table) => [
+    unique('one_template_per_position').on(table.productTypeId, table.position),
+    check('planned_day_range', sql`${table.plannedDay} between 0 and 1000`),
+  ],
+);
 
 /** Products in the landed cost simulator [S2]. Prices are examples a visitor can change. */
 export const simProducts = pgTable(
@@ -65,6 +87,13 @@ export const dutyRates = pgTable(
     check('rate_with_deal_percent', sql`${table.rateWithDeal} between 0 and 100`),
   ],
 );
+
+/** Short texts on the public website that admins can change, such as the news about the deal. */
+export const pageTexts = pgTable('page_texts', {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  name: text().notNull().unique(),
+  text: text().notNull(),
+});
 
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
 const moment = () => timestamp({ withTimezone: true });
@@ -132,12 +161,17 @@ export const users = pgTable(
   ],
 );
 
+export const orderNumbers = pgSequence('order_numbers', { startWith: 3001 });
+
 /** One product at one factory per order. Cancelled, never deleted. */
 export const orders = pgTable(
   'orders',
   {
     id: id(),
-    orderNumber: text().notNull().unique(),
+    orderNumber: text()
+      .notNull()
+      .unique()
+      .default(sql`'LL-' || nextval('order_numbers')`),
     brandId: integer()
       .notNull()
       .references(() => brands.id),
@@ -162,6 +196,75 @@ export const orders = pgTable(
     check('known_state', sql`${table.state} in ('active', 'cancelled')`),
     index().on(table.brandId),
     index().on(table.factoryId),
+  ],
+);
+
+/** The order's own copy of its stages, so later changes to the list do not touch it [O4]. */
+export const orderStages = pgTable(
+  'order_stages',
+  {
+    id: id(),
+    orderId: integer()
+      .notNull()
+      .references(() => orders.id),
+    name: text().notNull(),
+    position: integer().notNull(),
+    plannedDate: date().notNull(),
+    /** Empty until staff have verified it [U4]. */
+    completedOn: date(),
+  },
+  (table) => [
+    unique('one_stage_per_position').on(table.orderId, table.position),
+    unique('stage_with_its_order').on(table.id, table.orderId),
+  ],
+);
+
+/** What suppliers report. A brand sees it only once it is verified [U2, P3]. */
+export const updates = pgTable(
+  'updates',
+  {
+    id: id(),
+    orderId: integer().notNull(),
+    orderStageId: integer().notNull(),
+    note: text().notNull(),
+    completesStage: boolean().notNull(),
+    happenedOn: date().notNull(),
+    state: text().$type<'pending' | 'verified' | 'returned'>().notNull().default('pending'),
+    submittedBy: integer()
+      .notNull()
+      .references(() => users.id),
+    submittedAt: moment().notNull().defaultNow(),
+    reviewedBy: integer().references(() => users.id),
+    reviewedAt: moment(),
+    returnReason: text(),
+    /** The returned update that this one corrects. Each can be corrected once. */
+    replacesUpdateId: integer().unique(),
+  },
+  (table) => [
+    // The stage must belong to the same order.
+    foreignKey({
+      name: 'update_stage_of_same_order',
+      columns: [table.orderStageId, table.orderId],
+      foreignColumns: [orderStages.id, orderStages.orderId],
+    }),
+    foreignKey({
+      name: 'update_replaces_update',
+      columns: [table.replacesUpdateId],
+      foreignColumns: [table.id],
+    }),
+    check(
+      'review_fits_state',
+      sql`case ${table.state}
+        when 'pending' then ${table.reviewedBy} is null and ${table.returnReason} is null
+        when 'verified' then ${table.reviewedBy} is not null and ${table.returnReason} is null
+        when 'returned' then ${table.reviewedBy} is not null and ${table.returnReason} <> ''
+          and ${table.returnReason} is not null
+        else false end`,
+    ),
+    uniqueIndex('one_open_completion_per_stage')
+      .on(table.orderStageId)
+      .where(sql`${table.completesStage} and ${table.state} = 'pending'`),
+    index().on(table.orderId),
   ],
 );
 

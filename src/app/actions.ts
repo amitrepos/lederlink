@@ -5,9 +5,12 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { type FormState, MAX_PASSWORD, MIN_PASSWORD } from '@/domain/form';
 import { type CompanyKind, isCompanyKind, saveCompany } from '@/server/companies';
+import { createOrder, setCancelled, updateOrder } from '@/server/orders';
 import { choosePassword } from '@/server/links';
 import { checkLogin } from '@/server/login';
 import { endSession, requireUser, startSession } from '@/server/session';
+import { addProductType, saveDealNews, saveRate, saveStages } from '@/server/setup';
+import { returnUpdate, sendUpdate, verifyUpdate } from '@/server/updates';
 import { createUser, newLink, setDisabled, updateUser } from '@/server/users';
 
 // Anyone can call these directly. Each one reads the user from the login,
@@ -84,4 +87,76 @@ export async function saveCompanyAction(
   );
   revalidatePath('/portal', 'layout');
   return result;
+}
+
+/** After every change, all portal pages read their data again. */
+async function refreshed(result: Promise<FormState>): Promise<FormState> {
+  const state = await result;
+  revalidatePath('/portal', 'layout');
+  return state;
+}
+
+export async function createOrderAction(_: FormState, form: FormData): Promise<FormState> {
+  const result = await createOrder(await requireUser(), Object.fromEntries(form));
+  if ('error' in result) return result;
+  revalidatePath('/portal', 'layout');
+  redirect(`/portal/orders/${result.orderNumber}`);
+}
+
+export async function updateOrderAction(orderNumber: string, _: FormState, form: FormData) {
+  const user = await requireUser();
+  return refreshed(updateOrder(user, String(orderNumber), Object.fromEntries(form)));
+}
+
+export async function setCancelledAction(orderNumber: string, cancelled: boolean) {
+  return refreshed(setCancelled(await requireUser(), String(orderNumber), Boolean(cancelled)));
+}
+
+export async function sendUpdateAction(
+  orderNumber: string,
+  stageId: number,
+  replaces: number | undefined,
+  _: FormState,
+  form: FormData,
+) {
+  const target = {
+    orderNumber: String(orderNumber),
+    stageId: Number(stageId),
+    replaces: replaces === undefined ? undefined : Number(replaces),
+  };
+  return refreshed(sendUpdate(await requireUser(), target, Object.fromEntries(form)));
+}
+
+export async function verifyUpdateAction(id: number) {
+  return refreshed(verifyUpdate(await requireUser(), Number(id)));
+}
+
+export async function returnUpdateAction(id: number, _: FormState, form: FormData) {
+  return refreshed(returnUpdate(await requireUser(), Number(id), Object.fromEntries(form)));
+}
+
+export async function saveStagesAction(productTypeId: number, _: FormState, form: FormData) {
+  const lists = {
+    names: form.getAll('name'),
+    days: form.getAll('day'),
+    seen: form.get('seen') ?? undefined,
+  };
+  return refreshed(saveStages(await requireUser(), Number(productTypeId), lists));
+}
+
+export async function addProductTypeAction(_: FormState, form: FormData) {
+  return refreshed(addProductType(await requireUser(), Object.fromEntries(form)));
+}
+
+export async function saveRateAction(id: number, _: FormState, form: FormData) {
+  const values = {
+    ...Object.fromEntries(form),
+    sourceNames: form.getAll('sourceName'),
+    sourceUrls: form.getAll('sourceUrl'),
+  };
+  return refreshed(saveRate(await requireUser(), Number(id), values));
+}
+
+export async function saveDealNewsAction(_: FormState, form: FormData) {
+  return refreshed(saveDealNews(await requireUser(), Object.fromEntries(form)));
 }

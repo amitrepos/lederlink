@@ -368,6 +368,22 @@ describe('brands, suppliers and factories', () => {
     ).toBe(false);
   });
 
+  it('a factory stays with its supplier, because its orders would move along [P1]', async () => {
+    const [mine, other] = [await addSupplier(), await addSupplier()];
+    const form = { name: mine.factory.name, country: 'India', city: 'Agra', active: 'on' };
+    const save = (supplierId: number) =>
+      saveCompany(admin, 'factory', mine.factory.id, { ...form, supplierId });
+    expect(await save(other.id)).toEqual({
+      error: 'A factory cannot move to another supplier. Add a new factory instead',
+    });
+    expect(await save(mine.id)).toEqual({ done: 'Saved' });
+    const [saved] = await currentDb()
+      .select()
+      .from(factories)
+      .where(eq(factories.id, mine.factory.id));
+    expect(saved).toMatchObject({ supplierId: mine.id, city: 'Agra' });
+  });
+
   it('refuses incomplete, duplicate and unknown entries', async () => {
     const brand = await addBrand();
     const good = { name: unique('Brand'), country: 'Germany' };

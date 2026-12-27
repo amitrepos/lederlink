@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Simulator } from '@/components/economics/simulator';
 import { listSimProducts } from '@/server/duty-rates';
+import { dealNews } from '@/server/setup';
 
 export const metadata: Metadata = {
   title: 'Sourcing economics',
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function EconomicsPage() {
-  const [first, ...others] = await listSimProducts();
+  const [[first, ...others], news] = await Promise.all([listSimProducts(), dealNews()]);
   if (!first) throw new Error('The simulator has no products');
   return (
     <>
@@ -23,9 +24,7 @@ export default async function EconomicsPage() {
         <p className="note">
           Indicative only. Landed cost here is production cost, freight, insurance and import duty.
           Import VAT, customs handling and anti-dumping measures are not included. The preferential
-          rates apply only when the goods meet the rules of origin. The EU-India agreement was
-          signed on 16 December 2026 and is not in force yet. Press reports expect it to apply
-          provisionally from summer 2027.
+          rates apply only when the goods meet the rules of origin. {news}
         </p>
       </div>
       <section className="sage-band">

@@ -1,9 +1,19 @@
 import { randomBytes } from 'node:crypto';
 import { expect } from 'vitest';
 import { eq } from 'drizzle-orm';
+import { addDays, todayInBerlin } from '@/domain/progress';
 import type { SessionUser } from '@/server/access/allow';
 import { currentDb } from '@/server/db/client';
-import { brands, factories, orders, productTypes, suppliers, users } from '@/server/db/schema';
+import {
+  brands,
+  factories,
+  orders,
+  orderStages,
+  productTypes,
+  stageTemplates,
+  suppliers,
+  users,
+} from '@/server/db/schema';
 import { hashPassword } from '@/server/passwords';
 import { startSession } from '@/server/session';
 
@@ -52,26 +62,59 @@ export async function addUser(values: Partial<typeof users.$inferInsert> = {}): 
   return { id, name: user!.name, email, userType, brandId, supplierId };
 }
 
-export async function addOrder(brandId: number, factoryId: number, createdBy: number) {
+/** Three stages, planned on day 0, 10 and 20. */
+export async function addType() {
   const [type] = await currentDb()
     .insert(productTypes)
     .values({ name: unique('Bags') })
     .returning();
+  await currentDb()
+    .insert(stageTemplates)
+    .values(
+      ['Confirmed', 'Cutting', 'Shipped'].map((name, i) => ({
+        productTypeId: type!.id,
+        name,
+        position: i + 1,
+        plannedDay: i * 10,
+      })),
+    );
+  return type!;
+}
+
+/** An order that started today, with none of its three stages complete. */
+export async function addOrder(
+  brandId: number,
+  factoryId: number,
+  createdBy: number,
+  values: Partial<typeof orders.$inferInsert> = {},
+) {
+  const { startDate = todayInBerlin() } = values;
   const [order] = await currentDb()
     .insert(orders)
     .values({
-      orderNumber: unique('LL').replace(' ', '-'),
       brandId,
       factoryId,
-      productTypeId: type!.id,
+      productTypeId: (await addType()).id,
       brandPoNumber: unique('PO'),
       item: unique('City tote'),
       quantity: 900,
-      startDate: '2026-11-02',
       createdBy,
+      ...values,
+      startDate,
     })
     .returning();
-  return order!;
+  const stages = await currentDb()
+    .insert(orderStages)
+    .values(
+      ['Confirmed', 'Cutting', 'Shipped'].map((name, i) => ({
+        orderId: order!.id,
+        name,
+        position: i + 1,
+        plannedDate: addDays(startDate, i * 10),
+      })),
+    )
+    .returning();
+  return { ...order!, stages };
 }
 
 /** Logs in without the login form. */

@@ -47,7 +47,7 @@ Settings are read when the server starts, not built into the pages. The app refu
 
 ## 4. Data
 
-18 tables, described with a diagram and an example in the [database design](4-database.md).
+19 tables, described with a diagram and an example in the [database design](4-database.md).
 
 | Group | Tables |
 |---|---|
@@ -57,11 +57,11 @@ Settings are read when the server starts, not built into the pages. The app refu
 | Import | `imports`, `import_mappings` |
 | History | `audit_log` |
 | Login | `sessions`, `one_time_links`, `login_attempts` |
-| Simulator | `sim_products`, `duty_rates` |
+| Simulator | `sim_products`, `duty_rates`, `page_texts` |
 
 **Stages [O2, O4].** Creating an order copies the current template into `order_stages`. Later template edits do not touch running orders.
 
-**Status [O5].** Calculated from dates each time, never stored, so it cannot go out of date.
+**Status [O5].** Calculated from dates each time, never stored, so it cannot go out of date. An order is late by the delay of its last finished stage, or by how long the next stage is overdue, whichever is more. The remaining stages are expected that many days after their plan. A supplier sees sent-back updates first, above everything else.
 
 **Updates [U2-U4].** `pending` becomes `verified` or `returned`. A corrected update is a new entry linked to the old one. Verifying and moving the order forward happen together, or not at all.
 
@@ -87,7 +87,7 @@ A row with the same brand, purchase order number and item as an existing order i
 - **Access list in one file.** The table in requirement A2 is one short file in the code. Every action checks it, and anything not listed is refused. Adding a user type later means adding one column there. [A1, A2]
 - **Whose order it is comes from the login,** never from the web address or the form. Asking for someone else's order gives "not found", so it does not even reveal that the order exists. [P1]
 - **Brand data has its own shape** that has no factory name field, so a page cannot show it by mistake. [P2]
-- Verified text could still mention a factory. The check screen reminds staff to look for names in notes and photos. [P2]
+- Verified text could still mention a factory. The check refuses a note with the exact factory or supplier name, and the screen reminds staff to look for other hints in notes and photos. [P2]
 - Uploads: type and size are checked, images are re-encoded, and hidden data is removed. Files are served only after a permission check. [P5, R3]
 - Imported files are untrusted: size and row limits apply, and formulas are never run. Exports neutralise text that Excel would run as a formula. [I1, E1]
 - Standard protection against forged requests, script injection and unsafe headers.

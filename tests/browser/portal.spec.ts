@@ -17,6 +17,22 @@ const logInAs = async (page: Page, who: string) => {
 };
 const visitor = async (browser: Browser) => (await browser.newContext()).newPage();
 
+/** For Brand Sued at the factory in Hanoi, starting today. */
+async function addOrder(page: Page, item: string) {
+  await page.getByRole('link', { name: 'New order' }).click();
+  await page.getByRole('combobox', { name: 'Brand' }).selectOption('Brand Sued');
+  await page
+    .getByLabel('Factory')
+    .selectOption({ label: 'Factory Hanoi 1, Hanoi (Supplier Hanoi)' });
+  await page.getByLabel('Product type').selectOption('Small leather goods');
+  await page.getByLabel('Item').fill(item);
+  await page.getByLabel('Quantity').fill('250');
+  const today = new Date().toISOString().slice(0, 10);
+  await page.getByLabel('Start date').fill(today);
+  await page.getByRole('button', { name: 'Create order' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: item })).toBeVisible();
+}
+
 const PEOPLE = [
   { who: 'admin', sees: ['LL-2038', 'LL-2041', 'LL-2044'], hidden: [] },
   { who: 'operations', sees: ['LL-2038', 'LL-2041', 'LL-2044'], hidden: [] },
@@ -32,7 +48,8 @@ for (const { who, sees, hidden } of PEOPLE) {
     for (const number of ['LL-2038', 'LL-2041', 'LL-2044']) {
       const own = sees.includes(number);
       await page.goto('/portal/orders');
-      await expect(page.getByText(number)).toHaveCount(own ? 1 : 0);
+      await expect(page.locator('.orders').getByText(number)).toHaveCount(own ? 1 : 0);
+      if (!own) await expect(page.getByText(number)).toHaveCount(0);
       const list = await page.content();
       await page.goto(`/portal/orders/${number}`);
       if (own) await expect(page.getByText('Made in')).toBeVisible();
@@ -42,7 +59,8 @@ for (const { who, sees, hidden } of PEOPLE) {
       for (const name of hidden) expect(received, `${number}: ${name}`).not.toContain(name);
     }
     if (who === 'admin') return;
-    for (const path of ['users', 'users/1', 'companies', 'history']) {
+    const staff = who === 'operations' ? [] : ['updates', 'orders/new', 'orders/LL-2041/edit'];
+    for (const path of ['users', 'users/1', 'companies', 'history', 'stages', 'rates', ...staff]) {
       await page.goto(`/portal/${path}`);
       await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible();
     }
@@ -177,22 +195,185 @@ test('logging out ends access, also with the back button', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
 });
 
-test('portal pages are accessible and fit the screen [W5]', async ({ page }) => {
-  await logInAs(page, 'admin');
-  await page.getByRole('link', { name: 'Users' }).click();
-  const user = await page.getByRole('link', { name: 'Demo Nord' }).getAttribute('href');
-  for (const path of ['orders', 'orders/LL-2038', 'users', 'companies', 'history', 'missing']) {
-    await check(`/portal/${path}`);
-  }
-  await check(user!);
-
-  async function check(path: string) {
-    await page.goto(path);
+for (const path of [
+  'orders',
+  'orders?show=finished',
+  'orders/LL-2038',
+  'orders/LL-2038/edit',
+  'orders/new',
+  'updates',
+  'stages',
+  'rates',
+  'users',
+  'users/1',
+  'companies',
+  'history',
+  'missing',
+])
+  test(`portal page ${path} is accessible and fits the screen [W5]`, async ({ page }) => {
+    await logInAs(page, 'admin');
+    await page.goto(`/portal/${path}`);
     for (const entry of await page.locator('details > summary:visible').all()) await entry.click();
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(width, path).toBeLessThanOrEqual(page.viewportSize()!.width);
-    expect((await new AxeBuilder({ page }).analyze()).violations, path).toEqual([]);
-  }
+    expect(width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
+test('an order goes from staff to supplier, through the check, to the brand [O1, U1-U4, P3]', async ({
+  page: staff,
+  browser,
+}, { project }) => {
+  const item = `Belt ${project.name} ${Date.now()}`;
+  await logInAs(staff, 'operations');
+  await addOrder(staff, item);
+  const path = new URL(staff.url()).pathname;
+  const number = path.split('/').at(-1)!;
+
+  const supplier = await visitor(browser);
+  await logInAs(supplier, 'hanoi');
+  await supplier.getByRole('link', { name: item }).click();
+  await supplier.getByLabel('What happened?').fill('Confirmed at Factory Hanoi 1');
+  await supplier.getByLabel(/is complete/).check();
+  await supplier.getByRole('button', { name: 'Send for checking' }).click();
+  await expect(supplier.getByText('Being checked by Lederlink')).toBeVisible();
+  await expect(supplier.getByLabel('What happened?')).toHaveValue('');
+
+  const brand = await visitor(browser);
+  await logInAs(brand, 'sued');
+  await brand.goto(path);
+  await expect(brand.getByText('No updates yet.')).toBeVisible();
+
+  await staff.goto('/portal/updates');
+  const entry = staff.getByRole('region', { name: `Update for ${number}` });
+  await entry.getByRole('button', { name: 'Verify' }).click();
+  await expect(entry.getByText(/contains the name of the factory/)).toBeVisible();
+  await entry.getByText('Send back', { exact: true }).click();
+  await entry.getByLabel('What should be corrected?').fill('Leave out the name');
+  await entry.getByRole('button', { name: 'Send back to the supplier' }).click();
+  await expect(entry).toHaveCount(0);
+
+  await supplier.reload();
+  await expect(supplier.getByText('Sent back: Leave out the name')).toBeVisible();
+  const correction = supplier.getByRole('region', { name: 'Correct and send again' });
+  await expect(correction.getByLabel(/is complete/)).toBeChecked();
+  await correction.getByLabel('What happened?').fill('Order confirmed');
+  await correction.getByRole('button', { name: 'Send corrected update' }).click();
+  await expect(correction).toHaveCount(0);
+
+  await staff.reload();
+  await entry.getByRole('button', { name: 'Verify' }).click();
+  await expect(entry).toHaveCount(0);
+  const confirmation = staff.getByText('Verified. The brand can see it now.');
+  await expect(confirmation).toBeVisible();
+  await expect(confirmation).toBeFocused();
+
+  await brand.reload();
+  await expect(brand.getByText('Order confirmed complete')).toBeVisible();
+  await expect(brand.getByText('Now: Sample approved')).toHaveCount(0);
+  await expect(brand.locator('[aria-current=step]')).toContainText('Sample approved');
+  const received = await brand.content();
+  for (const hidden of ['Factory Hanoi', 'Supplier Hanoi', 'Leave out', 'Sent back'])
+    expect(received).not.toContain(hidden);
+});
+
+test('an admin cancels and reopens an order', async ({ page }, { project }) => {
+  await logInAs(page, 'admin');
+  await addOrder(page, `Bag to cancel ${project.name} ${Date.now()}`);
+  await page.getByRole('button', { name: 'Cancel order' }).click();
+  await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit order' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Reopen order' }).click();
+  await expect(page.getByRole('link', { name: 'Edit order' })).toBeVisible();
+});
+
+test('two people edit the same order: the later save does not undo the first', async ({
+  page: first,
+  browser,
+}, { project }) => {
+  await logInAs(first, 'operations');
+  await addOrder(first, `Case ${project.name} ${Date.now()}`);
+  await first.getByRole('link', { name: 'Edit order' }).click();
+  await expect(first.getByRole('heading', { name: 'Edit order' })).toBeVisible();
+  const second = await visitor(browser);
+  await logInAs(second, 'admin');
+  await second.goto(first.url());
+
+  const save = async (page: Page, quantity: string) => {
+    await page.getByLabel('Quantity').fill(quantity);
+    await page.getByRole('button', { name: 'Save' }).click();
+  };
+  await save(first, '300');
+  await expect(first.getByText('Saved', { exact: true })).toBeVisible();
+  const warning = second.getByText('Someone changed this in the meantime');
+  await save(second, '400');
+  await expect(warning).toBeVisible();
+  // Pressing again must not get past the warning, although the page has read its data again.
+  const answer = second.waitForResponse((response) => response.request().method() === 'POST');
+  await save(second, '400');
+  await answer;
+  await expect(second.getByRole('button', { name: 'Save' })).toBeVisible();
+  await expect(warning).toBeVisible();
+
+  // Someone's own next save is fine, without a reload.
+  await save(first, '350');
+  await expect(first.getByRole('button', { name: 'Save' })).toBeVisible();
+  await first.reload();
+  await expect(first.getByLabel('Quantity')).toHaveValue('350');
+  await second.reload();
+  await save(second, '400');
+  await expect(second.getByText('Saved', { exact: true })).toBeVisible();
+});
+
+test('an admin adds a product type and changes its stages [O2, O3]', async ({ page }, {
+  project,
+}) => {
+  const name = `Type ${project.name} ${Date.now()}`;
+  await logInAs(page, 'admin');
+  await page.getByRole('link', { name: 'Stages' }).click();
+  await page.getByText('Add a product type').click();
+  await page.locator('details[open]').getByLabel('Name').fill(name);
+  await page.getByRole('button', { name: 'Add product type' }).click();
+  await expect(page.getByText(`${name} was added`)).toBeVisible();
+  await page.reload();
+  await page.getByText(name).click();
+  const list = page.locator('details[open]');
+  await list.getByRole('button', { name: 'Remove Finishing' }).click();
+  await list.getByRole('button', { name: 'Move up Cutting' }).click();
+  await list.getByLabel('Day').nth(2).fill('1');
+  await list.getByRole('button', { name: 'Save stages' }).click();
+  await expect(list.getByText(/“Cutting” \(day 1\) cannot be planned before/)).toBeVisible();
+  await list.getByLabel('Day').nth(2).fill('30');
+  await list.getByRole('button', { name: 'Save stages' }).click();
+  await expect(list.getByText('Saved. New orders use this list.')).toBeVisible();
+  await list.getByLabel('Day').nth(2).fill('31');
+  await list.getByRole('button', { name: 'Save stages' }).click();
+  await expect(list.getByRole('button', { name: 'Save stages' })).toBeVisible();
+  await expect(list.getByText('Saved. New orders use this list.')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('summary', { hasText: name })).toContainText('7 stages');
+});
+
+test('a changed duty rate shows on the website as not checked, until it is [S7]', async ({ page }, {
+  project,
+}) => {
+  // Each project has its own country, because both run at the same time.
+  const country = project.name === 'phone' ? 'Pakistan' : 'Bangladesh';
+  await logInAs(page, 'admin');
+  await page.getByRole('link', { name: 'Duty rates' }).click();
+  const entry = page
+    .locator('section', { has: page.getByRole('heading', { name: 'Leather wallet' }) })
+    .locator('details', { hasText: country })
+    .first();
+  await entry.locator('summary').click();
+  await entry.getByLabel('Duty today, in %').fill('1.5');
+  await entry.getByRole('button', { name: 'Save rate' }).click();
+  await expect(entry.locator('summary')).toContainText('1.5% today');
+  await expect(entry.locator('summary')).toContainText('Not checked yet');
+  await entry.getByLabel(/I have checked this rate/).check();
+  await entry.getByRole('button', { name: 'Save rate' }).click();
+  await expect(entry.locator('summary')).toContainText('Checked');
+  await expect(entry.getByLabel(/I have checked this rate/)).not.toBeChecked();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
 test('harmful code slipped into a page does not run', async ({ page }) => {

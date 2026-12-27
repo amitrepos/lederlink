@@ -41,14 +41,14 @@ You review the result at the end of each phase before the next one starts.
 **You check:** log in as each user type and try to open someone else's order.
 
 ## Phase 3: orders and updates
-- [ ] 3.1 Stage editor per product type (O2, O3, O6)
-- [ ] 3.2 Create and edit orders, with their own stage copy (O1, O4)
-- [ ] 3.3 Dates and status (O5)
-- [ ] 3.4 Supplier update screen, phone first (U1)
-- [ ] 3.5 Check queue: verify or send back (U2, U3, U4)
-- [ ] 3.6 Brand dashboard (P1, P2, P3)
-- [ ] 3.6a Show orders page by page, so the list stays fast
-- [ ] 3.7 Duty rate editor (S7), including the dates now written in the simulator text
+- [x] 3.1 Stage editor per product type (O2, O3, O6)
+- [x] 3.2 Create and edit orders, with their own stage copy (O1, O4)
+- [x] 3.3 Dates and status (O5)
+- [x] 3.4 Supplier update screen, phone first (U1)
+- [x] 3.5 Check queue: verify or send back (U2, U3, U4)
+- [x] 3.6 Brand dashboard (P1, P2, P3)
+- [x] 3.6a Show orders page by page, so the list stays fast
+- [x] 3.7 Duty rate editor (S7), including the dates now written in the simulator text
 
 **You check:** a full order, from supplier update to brand view.
 

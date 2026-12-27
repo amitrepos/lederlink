@@ -13,6 +13,12 @@ export const wholeNumber = (value: number) => NUMBER.format(value);
 /** Turns "2026-12-27" into "27 December 2026". */
 export const longDate = (isoDate: string) => DAY.format(new Date(`${isoDate}T00:00:00Z`));
 
+const SHORT_DAY = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
+/** Turns "2026-12-27" into "27 Dec 2026". */
+export const shortDate = (isoDate: string) => SHORT_DAY.format(new Date(`${isoDate}T00:00:00Z`));
+export const count = (number: number, word: string) =>
+  `${NUMBER.format(number)} ${word}${number === 1 ? '' : 's'}`;
+
 const MOMENT = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium',
   timeStyle: 'short',

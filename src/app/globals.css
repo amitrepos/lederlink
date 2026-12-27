@@ -77,7 +77,8 @@ img {
 }
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -881,7 +882,8 @@ legend {
   margin-bottom: 6px;
 }
 input,
-select {
+select,
+textarea {
   width: 100%;
   min-height: 46px;
   padding: 9px 12px;
@@ -1171,8 +1173,106 @@ select {
   margin-left: clamp(0px, 3vw, 28px);
 }
 
+textarea {
+  resize: vertical;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 20px;
+}
+.actions:empty {
+  display: none;
+}
+.orders a {
+  display: grid;
+  grid-template-columns: 1.3fr 1.3fr 1fr;
+  gap: 8px 32px;
+  align-items: center;
+}
+.orders span > b,
+.status b {
+  display: block;
+  font-size: 1rem;
+}
+progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-bottom: 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+  appearance: none;
+}
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+progress::-webkit-progress-value {
+  background: var(--green);
+}
+progress::-moz-progress-bar {
+  background: var(--green);
+}
+.timeline li {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1.4fr;
+  gap: 2px 24px;
+  padding: 12px 10px;
+  border-top: 1px solid var(--line);
+}
+.timeline [aria-current] {
+  background: var(--cream);
+}
+.panel > small + .action-form {
+  margin-top: 16px;
+}
+.action-form fieldset:not(.stage-list) {
+  display: grid;
+  gap: 12px;
+}
+.note-text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.stage-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px auto auto;
+  gap: 8px 16px;
+  align-items: end;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.plain {
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.plain:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+
 /* Phone */
 @media (max-width: 860px) {
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .orders a,
+  .timeline li {
+    grid-template-columns: 1fr;
+  }
+  .stage-list li {
+    grid-template-columns: minmax(0, 1fr) 90px;
+  }
   /* On a phone the login form comes first in view. */
   .connect-intro ul {
     display: none;

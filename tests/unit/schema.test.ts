@@ -10,7 +10,9 @@ it('every link between tables leads to the right table', () => {
       const { name, foreignKeys } = getTableConfig(table);
       return foreignKeys.map((key) => {
         const { columns, foreignTable, foreignColumns } = key.reference();
-        const [column, target] = [columns[0]!.name, foreignColumns[0]!.name];
+        const [column, target] = [columns, foreignColumns].map((list) =>
+          list.map(({ name: field }) => field).join('+'),
+        );
         return `${name}.${column} > ${getTableConfig(foreignTable).name}.${target}`;
       });
     });
@@ -19,11 +21,17 @@ it('every link between tables leads to the right table', () => {
     'duty_rates.simProductId > sim_products.id',
     'factories.supplierId > suppliers.id',
     'one_time_links.userId > users.id',
+    'order_stages.orderId > orders.id',
     'orders.brandId > brands.id',
     'orders.createdBy > users.id',
     'orders.factoryId > factories.id',
     'orders.productTypeId > product_types.id',
     'sessions.userId > users.id',
+    'stage_templates.productTypeId > product_types.id',
+    'updates.orderStageId+orderId > order_stages.id+orderId',
+    'updates.replacesUpdateId > updates.id',
+    'updates.reviewedBy > users.id',
+    'updates.submittedBy > users.id',
     'users.brandId > brands.id',
     'users.supplierId > suppliers.id',
   ]);

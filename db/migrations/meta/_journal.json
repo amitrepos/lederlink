@@ -36,6 +36,20 @@
       "when": 1798370404392,
       "tag": "0004_protect_history",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798372776590,
+      "tag": "0005_orders_progress",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798372777411,
+      "tag": "0006_starting_stages",
+      "breakpoints": true
     }
   ]
 }
