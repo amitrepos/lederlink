@@ -17,26 +17,33 @@ export default function AboutPage() {
         photo="production"
         alt="Brown leather jacket on a stand beside leather swatches"
       >
-        Lederlink connects European brands with leather manufacturers in India and across Asia, and
-        stays with every order until it is delivered.
+        Lederlink is a leather products sourcing consultancy connecting European brands with global
+        product and manufacturing expertise.
       </Hero>
       <div className="wrap pairs">
         <section>
           <h2>Our experience</h2>
           <p>
-            More than 20 years of experience in material sourcing, covering research, product
-            development, production and quality control in leather.
+            We bring together industry knowledge, commercial understanding and a practical approach
+            to sourcing. More than 20 years of experience in material sourcing.
           </p>
         </section>
         <section>
           <h2>Where we are</h2>
-          <p>Berlin for our clients. India, Southeast Asia and China for the factories.</p>
+          <p>
+            With a European perspective and connections across India and Asia, we bridge brand
+            expectations with international manufacturing capabilities. Our approach combines local
+            market understanding with an understanding of European quality and business
+            requirements. You reach us in Berlin.
+          </p>
         </section>
         <section>
           <h2>How we work with you</h2>
           <p>
-            We are an independent sourcing partner and act as an extension of your team, from first
-            brief to delivery.
+            We work as an independent sourcing partner, supporting brands across product
+            development, supplier coordination, production and quality. Our leadership is grounded
+            in hands-on experience across leather materials, product development and international
+            sourcing.
           </p>
         </section>
         <section>

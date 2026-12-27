@@ -26,9 +26,16 @@ export default function ApproachPage() {
         photo="responsible"
         alt="Measuring a brown leather loafer with a caliper"
       >
-        Every order follows the same clear steps, with a date and a responsible person for each.
+        Every engagement begins with understanding the brand, product requirements, quality
+        expectations and commercial objectives. We then develop a structured sourcing and execution
+        plan.
       </Hero>
-      <div className="wrap">
+      <div className="wrap stack">
+        <p className="lead">
+          We coordinate the journey from initial brief and product development through sampling,
+          supplier alignment, production monitoring and shipment. Clear responsibilities and defined
+          milestones keep every stage connected.
+        </p>
         <ol className="steps">
           {STEPS.map(([name, text]) => (
             <li key={name}>
@@ -43,7 +50,9 @@ export default function ApproachPage() {
           <h2 className="headline">You always know where your order stands.</h2>
           <div className="stack">
             <p className="lead">
-              Suppliers report progress, our staff verify it, and you see it in your own dashboard.
+              Quality checkpoints, documented inspections and regular progress updates support
+              transparent execution. We work as an extension of the client&apos;s team, addressing
+              challenges proactively and keeping decisions aligned throughout the process.
             </p>
             <Link className="button" href="/connect">
               About Lederlink Connect

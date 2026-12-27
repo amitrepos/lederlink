@@ -183,14 +183,9 @@ export function Carousel({ photos }: { photos: ReactNode[] }) {
           {panel.title.join(' ')}
           <i>.</i>
         </h2>
-        <p>
-          <b>{panel.promise}.</b> {panel.detail}
-        </p>
-        <ul>
-          {panel.points.map((point) => (
-            <li key={point}>{point}</li>
-          ))}
-        </ul>
+        {panel.details.map((text) => (
+          <p key={text}>{text}</p>
+        ))}
         {panel.photo === 'traceability' && (
           <Link className="button" href="/connect">
             About Lederlink Connect

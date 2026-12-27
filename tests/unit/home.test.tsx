@@ -152,9 +152,9 @@ describe('details of a panel', () => {
     return screen.getByRole('dialog');
   };
 
-  it('shows the points and moves on to the next panel', () => {
+  it('shows the full text and moves on to the next panel', () => {
     const dialog = open();
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(3);
+    for (const text of PANELS[0]!.details) expect(within(dialog).getByText(text)).toBeTruthy();
     expect(within(dialog).queryByRole('link')).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: /Next: Strategic sourcing/ }));
     fireEvent.click(within(dialog).getByRole('button', { name: /Next: Sourcing traceability/ }));

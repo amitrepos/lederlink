@@ -97,7 +97,7 @@ test('panel details can be opened and read', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'More about product development' }).click();
   await expect(
-    page.getByRole('dialog').getByText('Your idea, ready for production.'),
+    page.getByRole('dialog').getByText('Ideas become successful products through'),
   ).toBeVisible();
   expect((await new AxeBuilder({ page }).include('dialog[open]').analyze()).violations).toEqual([]);
 });

@@ -11,19 +11,19 @@ export const metadata: Metadata = {
 const GROUPS = [
   [
     'Leather goods',
-    'Handbags, small accessories and lifestyle products. We look after design, construction, detailing and quality.',
+    'From handbags and small leather accessories to contemporary lifestyle products, we support the development and sourcing of diverse leather goods. Our focus spans design interpretation, material selection, construction, detailing and product quality.',
   ],
   [
     'Footwear',
-    'Leather shoes and boots, with attention to materials, construction, comfort and finish.',
+    "We support leather footwear development and sourcing, considering materials, components, construction techniques, comfort, finishing and manufacturing capabilities to meet each brand's product and quality expectations.",
   ],
   [
     'Leather garments',
-    'Jackets and contemporary leather apparel, with a focus on fit, construction and finish.',
+    'From leather jackets to contemporary leather apparel, we coordinate material selection, product development and manufacturing requirements, with careful attention to fit, construction, finishing and craftsmanship.',
   ],
   [
     'Materials',
-    'Leather, linings, hardware, trims and components, chosen for quality, performance and price.',
+    'The foundation of every great leather product begins with the right materials. We support sourcing of leather, linings, hardware, trims and components, with attention to quality, performance, finish, specifications and commercial suitability.',
   ],
 ];
 

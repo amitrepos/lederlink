@@ -17,6 +17,11 @@ export default async function EconomicsPage() {
       <div className="wrap stack">
         <h1 className="headline">What does it cost, landed in Europe?</h1>
         <p className="lead">
+          Explore material price movements, sourcing cost structures and country-level cost
+          comparisons. Our Landed Cost Simulator helps evaluate potential sourcing scenarios and
+          applicable trade advantages.
+        </p>
+        <p>
           Keep the production cost the same and see how trade agreements change the landed cost, or
           enter your own costs per country.
         </p>
@@ -32,15 +37,17 @@ export default async function EconomicsPage() {
           <section>
             <h2>Trade and market insight</h2>
             <p>
-              We follow tariffs, trade agreements and regulations, and tell you what they mean for
-              your next order.
+              Understand changing global sourcing markets, industry developments, trade regulations,
+              tariffs and free trade agreements. We bring relevant commercial information together
+              to help brands assess sourcing opportunities.
             </p>
           </section>
           <section>
             <h2>Better value, same vision</h2>
             <p>
-              We review materials and construction to improve cost without losing what makes the
-              product yours.
+              We identify opportunities to improve product value through material alternatives,
+              construction reviews and commercial evaluation. The objective is to balance cost,
+              quality and product requirements without compromising the brand&apos;s vision.
             </p>
           </section>
         </div>

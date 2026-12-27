@@ -564,13 +564,8 @@ dialog[open] {
   color: var(--leather);
   font-style: normal;
 }
-.details ul {
-  margin: 20px 0;
-}
-.details li {
-  padding: 12px 0;
-  border-bottom: 1px solid #1b3a2a2b;
-  font-weight: 500;
+.details p {
+  margin-bottom: 18px;
 }
 .following {
   display: flex;
@@ -1466,7 +1461,7 @@ progress::-moz-progress-bar {
 }
 
 /* Home page on a small upright phone */
-@media (max-width: 860px) and (max-height: 639px) {
+@media (max-width: 860px) and (max-height: 680px) {
   .stage {
     grid-template-rows: 64% 36%;
     min-height: 540px;
@@ -1540,12 +1535,12 @@ progress::-moz-progress-bar {
     font-size: min(11vh, 5.6vw);
   }
   .summary {
-    font-size: 13px;
-    line-height: 1.45;
+    font-size: 12px;
+    line-height: 1.4;
   }
   .motto {
-    margin-top: 8px;
-    font-size: 13px;
+    margin-top: 6px;
+    font-size: 12px;
   }
   .explore {
     bottom: 48px;
