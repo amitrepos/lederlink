@@ -58,9 +58,9 @@ describe('database', () => {
 
   it('refuses the same product type twice', async () => {
     const { db, close } = connect(TEST_DATABASE_URL);
-    const [bags] = await db.insert(productTypes).values({ name: 'Bags' }).returning();
-    expect(bags).toEqual({ id: expect.any(Number), name: 'Bags' });
-    await expect(db.insert(productTypes).values({ name: 'Bags' })).rejects.toThrow();
+    const [bags] = await db.insert(productTypes).values({ name: 'Made-up type' }).returning();
+    expect(bags).toEqual({ id: expect.any(Number), name: 'Made-up type' });
+    await expect(db.insert(productTypes).values({ name: 'Made-up type' })).rejects.toThrow();
     await close();
   });
 });

@@ -20,45 +20,47 @@ You review the result at the end of each phase before the next one starts.
 **You check:** a deliberately bad change is stopped.
 
 ## Phase 1: public website
-- [ ] 1.1 Colours, fonts, header, menu, footer, English only, no tracking (W1, W4, W5, W8)
-- [ ] 1.2 Home page with five panels (W2)
-- [ ] 1.3 About, products, approach (W1, W7)
-- [ ] 1.4 Contact and legal pages from settings (W3, W6)
-- [ ] 1.5 Duty calculation (S3, S4, S5)
-- [ ] 1.6 Simulator page with sources, rates from the database (S1, S2, S6, S8)
-- [ ] 1.7 Phone, keyboard and accessibility tests (W5)
+- [x] 1.1 Colours, fonts, header, menu, footer, English only, no tracking (W1, W4, W5, W8)
+- [x] 1.2 Home page with five panels (W2)
+- [x] 1.3 About, products, approach (W1, W7)
+- [x] 1.4 Contact and legal pages from settings (W3, W6)
+- [x] 1.5 Duty calculation (S3, S4, S5)
+- [x] 1.6 Simulator page with sources, rates from the database (S1, S2, S6, S8)
+- [x] 1.7 Phone, keyboard and accessibility tests (W5)
 
 **You check:** the site on your laptop and phone.
 
 ## Phase 2: login and permissions
-- [ ] 2.1 Users, brands, suppliers, factories (P1)
-- [ ] 2.2 Login, logout, attempt limits (L2, L4)
-- [ ] 2.3 Invitations, resets, disabling accounts, admin-only user management (A3, L1, L3, L5)
-- [ ] 2.4 Access list and order filter, with tests for all four user types (A1, A2, P1, P2, P4)
-- [ ] 2.5 Activity log (U5)
+- [x] 2.1 Users, brands, suppliers, factories (P1)
+- [x] 2.2 Login, logout, attempt limits (L2, L4)
+- [x] 2.2a Before login goes live: allow only our own scripts to run (content security policy)
+- [x] 2.3 Invitations, resets, disabling accounts, admin-only user management (A3, L1, L3, L5)
+- [x] 2.4 Access list and order filter, with tests for all four user types (A1, A2, P1, P2, P4)
+- [x] 2.5 Activity log (U5)
 
 **You check:** log in as each user type and try to open someone else's order.
 
 ## Phase 3: orders and updates
-- [ ] 3.1 Stage editor per product type (O2, O3, O6)
-- [ ] 3.2 Create and edit orders, with their own stage copy (O1, O4)
-- [ ] 3.3 Dates and status (O5)
-- [ ] 3.4 Supplier update screen, phone first (U1)
-- [ ] 3.5 Check queue: verify or send back (U2, U3, U4)
-- [ ] 3.6 Brand dashboard (P1, P2, P3)
-- [ ] 3.7 Duty rate editor (S7)
+- [x] 3.1 Stage editor per product type (O2, O3, O6)
+- [x] 3.2 Create and edit orders, with their own stage copy (O1, O4)
+- [x] 3.3 Dates and status (O5)
+- [x] 3.4 Supplier update screen, phone first (U1)
+- [x] 3.5 Check queue: verify or send back (U2, U3, U4)
+- [x] 3.6 Brand dashboard (P1, P2, P3)
+- [x] 3.6a Show orders page by page, so the list stays fast
+- [x] 3.7 Duty rate editor (S7), including the dates now written in the simulator text
 
 **You check:** a full order, from supplier update to brand view.
 
 ## Phase 4: files, import, export and reports
-- [ ] 4.1 Photo upload with hidden data removed (P5, U1)
-- [ ] 4.2 Reports and documents (R1, R2, R3)
-- [ ] 4.3 Import from Excel and CSV, with column matching and preview (I1, I3, I4, I5, I6)
-- [ ] 4.4 Pull from Google Sheets (I2)
-- [ ] 4.5 Export to Excel and CSV (E1)
-- [ ] 4.6 Brand status report and internal report (E2, E3)
-- [ ] 4.7 Email alerts, switched off (N1)
-- [ ] 4.8 Backup and tested restore (C3)
+- [x] 4.1 Photo upload with hidden data removed (P5, U1)
+- [x] 4.2 Reports and documents (R1, R2, R3)
+- [x] 4.3 Import from Excel and CSV, with column matching and preview (I1, I3, I4, I5, I6)
+- [x] 4.4 Pull from Google Sheets (I2)
+- [x] 4.5 Export to Excel and CSV (E1)
+- [x] 4.6 Brand status report and internal report (E2, E3)
+- [x] 4.7 Email alerts, switched off (N1)
+- [x] 4.8 Backup and tested restore (C3)
 - [ ] 4.9 Full security review and test quality run (P1, P2, P3, P4, P5, P6)
 
 **You check:** a complete trial with sample data, including one import of a real brand file.
@@ -69,6 +71,8 @@ Each step needs your approval first.
 - [ ] 5.2 Switch on blocking rules, AI reviews, push protection and the approver list. Repeat 0.9 on GitHub, including a forced approval attempt
 - [ ] 5.3 Open the AWS account (you), billing alerts first
 - [ ] 5.4 Server, HTTPS, Parameter Store, backups (C2, C3)
+- [ ] 5.4a Login protection before going live: delete old login attempts on a timer, scramble stored addresses with a secret key, count IPv6 addresses by network, keep personal data and password hashes out of error logs
+- [ ] 5.4b Automatic tests for backup and restore, encrypted backups, the 32 MB upload limit only for the portal, and a limit on uploads at the same time in the web server
 - [ ] 5.5 Staging, release, health check, rollback test
 - [ ] 5.6 Finish the "before real customers" list in the requirements
 - [ ] 5.7 Pilot with one brand and one supplier

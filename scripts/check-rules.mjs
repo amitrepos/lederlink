@@ -10,11 +10,14 @@ for (const file of files) {
   // Private files must never be published, even if someone forces git to add them [P6].
   if (
     /(^|\/)\.env(?!\.example$)/.test(file) ||
-    /^(uploads|backups|mock\/img|import-samples)\//.test(file)
+    /^(uploads|backups|restored-[^/]*|mock\/img|import-samples)\//.test(file)
   ) {
     problems.push(`${file}: private file, must not be in the repository`);
   }
-  if (/\.(xlsx?|csv|docx?|pdf|sql\.gz|dump)$/i.test(file) && !file.startsWith('tests/fixtures/')) {
+  if (
+    /\.(xlsx?|csv|docx?|pdf|sql\.gz|tgz|dump)$/i.test(file) &&
+    !file.startsWith('tests/fixtures/')
+  ) {
     problems.push(`${file}: may hold customer data. Made-up test files belong in tests/fixtures`);
   }
   if (/\.(jpe?g|png|webp|avif|gif|heic|tiff?)$/i.test(file) && !sources.includes(`\`${file}\``)) {

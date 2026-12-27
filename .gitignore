@@ -4,6 +4,7 @@
 !.env.example
 /uploads/
 /backups/
+/restored-*/
 *.pem
 *.key
 WhatsApp*
@@ -22,3 +23,6 @@ next-env.d.ts
 *.tsbuildinfo
 .DS_Store
 .claude/settings.local.json
+
+# Photos whose rights are not confirmed yet. The site shows a placeholder without them.
+/public/photos/

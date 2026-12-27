@@ -22,7 +22,7 @@ erDiagram
   UPDATES ||--o{ FILES : "has photos"
 ```
 
-## 2. All 18 tables by purpose
+## 2. All 19 tables by purpose
 
 | Group | Tables | Changes |
 |---|---|---|
@@ -32,7 +32,7 @@ erDiagram
 | Import | `imports`, `import_mappings` | With each import |
 | History | `audit_log` | Added to on every important action, never edited |
 | Login | `sessions`, `one_time_links`, `login_attempts` | Automatically |
-| Simulator | `sim_products`, `duty_rates` | Sometimes, by admin |
+| Simulator | `sim_products`, `duty_rates`, `page_texts` | Sometimes, by admin |
 
 ## 3. Who
 
@@ -72,7 +72,7 @@ These are the lists admins edit. [O2, O3]
 
 | Column | Meaning |
 |---|---|
-| `id`, `order_number` | For example LL-2044 |
+| `id`, `order_number` | For example LL-3001. Counted by the database |
 | `brand_id` | Who ordered |
 | `factory_id` | Who makes it |
 | `product_type_id` | Decides the starting stages |
@@ -89,7 +89,7 @@ These are the lists admins edit. [O2, O3]
 |---|---|
 | `id`, `order_id` | Which order |
 | `name`, `position` | For example Stitching, 5 |
-| `planned_date` | Fixed when the order is created |
+| `planned_date` | Fixed when the order is created. Moves only with the start date |
 | `completed_on` | Empty until verified |
 
 **`updates`**: everything a supplier reports
@@ -112,7 +112,8 @@ These are the lists admins edit. [O2, O3]
 |---|---|
 | `id`, `order_id` | Which order |
 | `update_id` | Only for photos in an update |
-| `kind` | Photo, sample report, inline report, final report, purchase order, shipping document |
+| `kind` | Photo, sample report, inline report, final report, purchase order, shipping document or other |
+| `name`, `type` | Original file name of a document, for staff only. The type comes from the content |
 | `storage_name` | Where the file is stored. The file itself is not in the database |
 | `shared_with_brand`, `shared_with_supplier` | Both off until staff switch them on |
 | `uploaded_by`, `uploaded_at` | Who and when |
@@ -125,7 +126,7 @@ A photo in an update becomes visible to the brand only when that update is verif
 |---|---|
 | `id`, `brand_id` | Whose data it is |
 | `source` | `excel`, `csv` or `google_sheet` |
-| `source_name` | File name or sheet link |
+| `source_name` | File name or sheet title |
 | `stored_copy` | Where the original copy is kept |
 | `state` | `preview`, `confirmed` or `cancelled` |
 | `rows_new`, `rows_changed`, `rows_failed` | Result |
@@ -167,7 +168,7 @@ What each user type may do is listed under "Access by user type" in the [require
 
 **`audit_log`**: `id`, `user_id`, `action`, `table_name`, `row_id`, `before`, `after`, `created_at`
 
-It covers orders, updates, users, stages and duty rates. If there is ever a dispute, it shows who changed what and when.
+It covers orders, updates, users, companies, stages and duty rates. The database refuses to change or delete an entry. `user_id` is empty when the server itself did it. Passwords and links never appear in it. If there is ever a dispute, it shows who changed what and when.
 
 ## 9. Login and simulator
 
@@ -175,14 +176,17 @@ It covers orders, updates, users, stages and duty rates. If there is ever a disp
 - **`one_time_links`**: `token_hash`, `user_id`, `purpose`, `expires_at`, `used_at`
 - **`login_attempts`**: `email_hash`, `address_hash`, `attempted_at`, `successful`
 - **`sim_products`**: `id`, `name`, `customs_code`, `default_price`, `default_freight`
-- **`duty_rates`**: `id`, `sim_product_id`, `country`, `rate_today`, `rate_with_deal`, `reason`, `source_url`, `checked_on`
+- **`page_texts`**: `id`, `name`, `text`. Short website texts that admins can change
+- **`duty_rates`**: `id`, `sim_product_id`, `country`, `rate_today`, `rate_with_deal`, `reason`, `sources` (list of name and link), `checked_on` (empty when a rate was changed and not checked yet)
 
 ## 10. Rules the database enforces
 
 - An update's stage must belong to the same order.
 - A stage position appears only once per order.
 - Quantity is above zero. Duty is from 0 to 100.
-- A returned update must have a reason.
+- A returned update must have a reason, and can be corrected once.
+- A photo belongs to an update of the same order. A document belongs to no update.
+- Only one report that a stage is complete can wait for a check.
 - Orders, updates and companies are cancelled or deactivated, not deleted, so history stays complete.
 - Order status (on track, at risk, late) is calculated, not saved, so it is never out of date.
 
