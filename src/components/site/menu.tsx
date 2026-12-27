@@ -10,7 +10,12 @@ export function Menu() {
   const dialog = useDialog();
   return (
     <>
-      <button className="burger" aria-label="Open menu" onClick={() => dialog.current?.showModal()}>
+      <button
+        className="burger"
+        aria-label="Open menu"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
         <i />
         <i />
       </button>

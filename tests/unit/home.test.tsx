@@ -203,6 +203,7 @@ describe('details of a panel', () => {
 
 describe('menu [W1]', () => {
   it('lists every page and closes when one is chosen', () => {
+    expect(button('Open menu').getAttribute('aria-haspopup')).toBe('dialog');
     fireEvent.click(button('Open menu'));
     const menu = screen.getByRole<HTMLDialogElement>('dialog', { name: 'Menu' });
     const links = within(menu).getAllByRole('link');

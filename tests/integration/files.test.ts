@@ -434,7 +434,7 @@ it('the order page shows photos and documents, and staff see who can open them',
   const [first] = await filesOf(item);
   const supplierPage = await page(w.supplierUser);
   expect(supplierPage).toContain(`src="/portal/files/${first!.key}" `.trim());
-  expect(supplierPage).toContain('alt="Photo 2 of 2"');
+  expect(supplierPage).toContain('alt="Photo 2 of 2, opens in a new tab"');
   expect(await page(w.brandUser)).not.toContain(first!.key);
 
   const form = (values: Record<string, string | File>) => {

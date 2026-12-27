@@ -76,12 +76,21 @@ jobs:
       - run: npm ci
       - run: npm run test:gates
 
+  # Linux is stricter than a Mac about who may write a file, and the live server runs Linux.
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: npm run test:server
+
   all:
     name: All checks passed
     if: always()
-    needs: [code, tests, browser, gates]
+    needs: [code, tests, browser, gates, server]
     runs-on: ubuntu-latest
     steps:
       - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: test "$RESULTS" = "success success success success"
+        run: test "$RESULTS" = "success success success success success"

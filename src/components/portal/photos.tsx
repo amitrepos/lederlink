@@ -10,7 +10,7 @@ export function Photos({ keys }: { keys: string[] }) {
           {/* Not resized by Next.js, because that would skip the permission check. */}
           <Image
             src={`/portal/files/${key}`}
-            alt={`Photo ${index + 1} of ${keys.length}`}
+            alt={`Photo ${index + 1} of ${keys.length}, opens in a new tab`}
             width={160}
             height={120}
             unoptimized

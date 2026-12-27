@@ -32,7 +32,16 @@ import {
 } from './db/schema';
 import { pullSheet } from './google-sheets';
 import { record } from './history';
-import { addOrder, changeOrder, details, nameCheck, problemWith } from './orders';
+import {
+  addOrder,
+  anyDate,
+  changeOrder,
+  details,
+  FAR_AWAY,
+  isNear,
+  nameCheck,
+  problemWith,
+} from './orders';
 import { readSpreadsheet } from './spreadsheets';
 import { readStored, withStored } from './storage';
 import { stamp } from './tokens';
@@ -208,7 +217,7 @@ export type PreviewRow = {
   | { result: 'same'; orderNumber: string }
   | { result: 'error'; note: string }
 );
-const detailsInput = z.object(details);
+const detailsInput = z.object({ ...details, startDate: anyDate });
 
 /** Compares every row with the brand's orders. Nothing is saved here [I4]. */
 async function check(tx: Transaction, found: Import, settings: ImportSettings, saving = false) {
@@ -268,12 +277,14 @@ async function check(tx: Transaction, found: Import, settings: ImportSettings, s
         .filter(Boolean)
         .join(', ');
       if (note && isShipped) return wrong(`${orderNumber} is the same and is already shipped`);
+      if (order.startDate !== startDate && !isNear(startDate)) return wrong(FAR_AWAY);
       const problem = hidden(data);
       if (note && problem) return wrong(problem);
       const now = { ...values, startDate, orderNumber };
       return note ? { ...now, result: 'changed', note } : { ...now, result: 'same' };
     }
 
+    if (!isNear(data.startDate)) return wrong(FAR_AWAY);
     const type = productType
       ? types.find(({ name }) => plain(name) === plain(productType))
       : types.find(({ id }) => id === settings.productTypeId);

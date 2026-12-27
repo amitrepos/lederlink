@@ -50,6 +50,11 @@ The domain may only have an IPv4 address (an A record, no AAAA record). Otherwis
 
 When a release fails, the reason is in `failed.log`. Never copy that file into a public place: it can contain the login link of the first admin.
 
+## Risks we accept
+
+- `tools` may control Docker, which means the whole server. It has no open port, runs only for a moment and only with our own commands.
+- A backup without encryption opens only with `--not-encrypted`. Use that only for a file that never left our hands, because nothing shows whether somebody changed it.
+
 ## Still open
 
 - Copying the backups to private storage outside the server, and an alert when the night fails

@@ -384,6 +384,41 @@ describe('preview [I4]', () => {
 });
 
 describe('saving [I4]', () => {
+  it('corrects old orders, but takes no other date that is far away', async () => {
+    const brand = await addBrand();
+    const [old, near] = [addDays(TODAY, -900), addDays(TODAY, -730)];
+    for (const item of ['Same', 'More', 'Moved', 'Later'])
+      await existing(brand.id, { item, brandPoNumber: 'A', quantity: 5, startDate: old });
+    const { id, seen, rows } = await ready(
+      [
+        `A,Same,5,${old},`,
+        `A,More,6,${old},`,
+        `A,Moved,5,${addDays(old, 1)},`,
+        `A,Later,5,${near},`,
+        `A,Next,5,${addDays(TODAY, 731)},`,
+        `A,Past,5,${old},`,
+      ].join('\n'),
+      brand.id,
+    );
+    const far = 'The start date is more than two years away';
+    expect(rows.map((row) => [row.item, row.result, 'note' in row && row.note])).toEqual([
+      ['Same', 'same', false],
+      ['More', 'changed', 'quantity was 5'],
+      ['Moved', 'error', far],
+      ['Later', 'changed', expect.stringContaining('start date was')],
+      ['Next', 'error', far],
+      ['Past', 'error', far],
+    ]);
+    expect(await confirmImport(w.operations, id, { seen, leaveOut: 'on' })).toEqual(SAVED);
+    const saved = await ordersOf(brand.id);
+    expect(saved.map(({ item, quantity, startDate }) => [item, quantity, startDate])).toEqual([
+      ['Same', 5, old],
+      ['More', 6, old],
+      ['Moved', 5, old],
+      ['Later', 5, near],
+    ]);
+  });
+
   it('adds and changes orders together, and can be traced [I5]', async () => {
     const brand = await addBrand();
     const old = await existing(brand.id, {
@@ -634,9 +669,13 @@ describe('import pages', () => {
       downloadOriginal(new Request('http://localhost'), { params: Promise.resolve({ id: text }) });
     browser.cookies.clear();
     expect((await get(String(id))).status).toBe(404);
-    await enter(w.brandUser.id);
-    expect((await get(String(id))).status).toBe(404);
-    await expect(ImportPage()).rejects.toThrow(NOT_FOUND);
+    for (const user of [w.brandUser, w.supplierUser]) {
+      await enter(user.id);
+      expect((await get(String(id))).status).toBe(404);
+      await expect(ImportPage()).rejects.toThrow(NOT_FOUND);
+      const preview = ImportPreviewPage({ params: Promise.resolve({ id: String(id) }) });
+      await expect(preview).rejects.toThrow(NOT_FOUND);
+    }
     await enter(w.operations.id);
     expect((await get('x')).status).toBe(404);
     const csv = await get(String(id));

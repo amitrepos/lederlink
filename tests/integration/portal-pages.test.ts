@@ -3,6 +3,8 @@ import { revalidatePath } from 'next/cache';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import AttentionPage from '@/app/(portal)/portal/attention/page';
+import ImportPage from '@/app/(portal)/portal/import/page';
 import EditOrderPage from '@/app/(portal)/portal/orders/[number]/edit/page';
 import NewOrderPage from '@/app/(portal)/portal/orders/new/page';
 import RatesPage from '@/app/(portal)/portal/rates/page';
@@ -239,6 +241,21 @@ describe('menu and access [A2]', () => {
         CompaniesPage,
         history,
         () => UserPage(params({ id: String(w.admin.id) })),
+      ])
+        await expect(page()).rejects.toThrow(NOT_FOUND);
+    },
+  );
+
+  it.each(['brandUser', 'supplierUser'] as const)(
+    'staff pages do not exist for %s',
+    async (who) => {
+      await as(w[who]);
+      for (const page of [
+        ImportPage,
+        AttentionPage,
+        UpdatesPage,
+        NewOrderPage,
+        () => EditOrderPage(params({ number: w.order.orderNumber })),
       ])
         await expect(page()).rejects.toThrow(NOT_FOUND);
     },

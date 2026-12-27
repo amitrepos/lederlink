@@ -1061,6 +1061,7 @@ textarea {
 }
 .portal-bar a,
 .portal-bar button {
+  min-height: 44px;
   padding: 11px 0 8px;
   border: 0;
   border-bottom: 3px solid transparent;

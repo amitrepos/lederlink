@@ -283,6 +283,25 @@ describe('changing orders [O1]', () => {
     });
   });
 
+  it('an old order can be corrected, but not moved to another far away date', async () => {
+    const item = await order();
+    const old = addDays(TODAY, -900);
+    await currentDb()
+      .update(orders)
+      .set({ startDate: old })
+      .where(eq(orders.orderNumber, item.orderNumber));
+    const save = (startDate: string) =>
+      updateOrder(w.admin, item.orderNumber, form({ startDate, quantity: '120' }));
+    expect(await save(old)).toEqual({ done: 'Saved' });
+    expect(await findOrder(w.admin, item.orderNumber)).toMatchObject({
+      quantity: 120,
+      startDate: old,
+    });
+    for (const day of [addDays(old, 1), addDays(TODAY, 731)])
+      expect(await save(day)).toEqual({ error: 'The start date is more than two years away' });
+    expect(await save(addDays(TODAY, -730))).toEqual({ done: 'Saved' });
+  });
+
   it('brand and factory can change only until the first update [P1]', async () => {
     const item = await order();
     const move = form({ brandId: w.otherBrand.id, factoryId: w.otherSupplier.factory.id });

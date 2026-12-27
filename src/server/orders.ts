@@ -24,6 +24,11 @@ const choice = (what: string) =>
     .int()
     .positive(`Choose ${what}`);
 const MOST_DAYS_AWAY = 730;
+export const FAR_AWAY = 'The start date is more than two years away';
+export const isNear = (day: string) => {
+  const today = todayInBerlin();
+  return day >= addDays(today, -MOST_DAYS_AWAY) && day <= addDays(today, MOST_DAYS_AWAY);
+};
 export const details = {
   item: z.string().trim().min(1, 'Enter the item').max(200, 'The item is too long'),
   brandPoNumber: z.string().trim().max(100, 'The purchase order number is too long').default(''),
@@ -32,11 +37,10 @@ export const details = {
     .int('Enter the quantity as a whole number')
     .min(1, 'The quantity must be above zero')
     .max(10_000_000, 'The quantity is too high'),
-  startDate: z.iso.date('Enter the start date').refine((day) => {
-    const today = todayInBerlin();
-    return day >= addDays(today, -MOST_DAYS_AWAY) && day <= addDays(today, MOST_DAYS_AWAY);
-  }, 'The start date is more than two years away'),
+  startDate: z.iso.date('Enter the start date').refine(isNear, FAR_AWAY),
 };
+/** An order that exists may keep an old start date, but not move to one. */
+export const anyDate = z.iso.date('Enter the start date');
 const newOrder = z.object({
   ...details,
   brandId: choice('a brand'),
@@ -46,6 +50,7 @@ const newOrder = z.object({
 /** Brand and factory are left out of the form once the supplier has reported something. */
 const changedOrder = z.object({
   ...details,
+  startDate: anyDate,
   brandId: choice('a brand').optional(),
   factoryId: choice('a factory').optional(),
   seen: z.string().optional(),
@@ -253,6 +258,8 @@ export async function changeOrder(
   const [before] = await tx.select(HISTORY).from(orders).where(here);
   const { seen, brandId = order.brandId, factoryId = order.factoryId, ...values } = data;
   if (seen !== undefined && seen !== stamp(before)) return OUTDATED;
+  // An old order keeps its date, so everything else about it can still be corrected.
+  if (data.startDate !== order.startDate && !isNear(data.startDate)) return { error: FAR_AWAY };
   const moved = {
     brandId: brandId === order.brandId ? undefined : brandId,
     factoryId: factoryId === order.factoryId ? undefined : factoryId,
