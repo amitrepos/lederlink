@@ -20,7 +20,7 @@ const visitor = async (browser: Browser) => (await browser.newContext()).newPage
 
 /** For Brand Sued at the factory in Hanoi, starting today. */
 async function addOrder(page: Page, item: string) {
-  await page.getByRole('link', { name: 'New order' }).click();
+  await page.getByRole('link', { name: 'New order', exact: true }).click();
   await page.getByRole('combobox', { name: 'Brand' }).selectOption('Brand Sued');
   await page
     .getByLabel('Factory')
@@ -79,7 +79,7 @@ test('an admin invites a brand user, who can then log in, until disabled [L1, L3
   const email = `${name.replaceAll(' ', '.')}@demo.example`.toLowerCase();
   const password = 'a password chosen by Kim';
   await logInAs(page, 'admin');
-  await page.getByRole('link', { name: 'Users' }).click();
+  await page.getByRole('link', { name: 'Users', exact: true }).click();
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Email').fill(email);
   await page.getByRole('combobox', { name: 'Brand' }).selectOption('Brand Nord');
@@ -109,7 +109,7 @@ test('an admin invites a brand user, who can then log in, until disabled [L1, L3
   await kim.goto('/portal/orders');
   await expect(kim.getByRole('button', { name: 'Log in' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Activity' }).click();
+  await page.getByRole('link', { name: 'Activity', exact: true }).click();
   await expect(page.getByText(`Disabled user ${name}`)).toBeVisible();
   await expect(page.getByText(`Created user ${name}`)).toBeVisible();
 });
@@ -118,7 +118,7 @@ test('adding a supplier user and then a brand user gives each the right access [
   page,
 }, { project }) => {
   await logInAs(page, 'admin');
-  await page.getByRole('link', { name: 'Users' }).click();
+  await page.getByRole('link', { name: 'Users', exact: true }).click();
   const people = [
     { type: 'Supplier', company: 'Supplier Hanoi' },
     { type: 'Brand', company: 'Brand Sued' },
@@ -153,7 +153,7 @@ test('a dropped connection keeps what was typed', async ({ page, context }) => {
 test('an admin adds a supplier with a factory', async ({ page }, { project }) => {
   const name = `Supplier ${project.name} ${Date.now()}`;
   await logInAs(page, 'admin');
-  await page.getByRole('link', { name: 'Brands and suppliers' }).click();
+  await page.getByRole('link', { name: 'Brands and suppliers', exact: true }).click();
   await page.getByText('Add a supplier').click();
   const form = page.locator('details[open] form');
   await form.getByLabel('Name').fill(name);
@@ -289,9 +289,9 @@ test('an admin cancels and reopens an order', async ({ page }, { project }) => {
   await addOrder(page, `Bag to cancel ${project.name} ${Date.now()}`);
   await page.getByRole('button', { name: 'Cancel order' }).click();
   await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Edit order' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Edit order', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Reopen order' }).click();
-  await expect(page.getByRole('link', { name: 'Edit order' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit order', exact: true })).toBeVisible();
 });
 
 test('two people edit the same order: the later save does not undo the first', async ({
@@ -300,7 +300,7 @@ test('two people edit the same order: the later save does not undo the first', a
 }, { project }) => {
   await logInAs(first, 'operations');
   await addOrder(first, `Case ${project.name} ${Date.now()}`);
-  await first.getByRole('link', { name: 'Edit order' }).click();
+  await first.getByRole('link', { name: 'Edit order', exact: true }).click();
   await expect(first.getByRole('heading', { name: 'Edit order' })).toBeVisible();
   const second = await visitor(browser);
   await logInAs(second, 'admin');
@@ -337,7 +337,7 @@ test('an admin adds a product type and changes its stages [O2, O3]', async ({ pa
 }) => {
   const name = `Type ${project.name} ${Date.now()}`;
   await logInAs(page, 'admin');
-  await page.getByRole('link', { name: 'Stages' }).click();
+  await page.getByRole('link', { name: 'Stages', exact: true }).click();
   await page.getByText('Add a product type').click();
   await page.locator('details[open]').getByLabel('Name').fill(name);
   await page.getByRole('button', { name: 'Add product type' }).click();
@@ -367,7 +367,7 @@ test('a changed duty rate shows on the website as not checked, until it is [S7]'
   // Each project has its own country, because both run at the same time.
   const country = project.name === 'phone' ? 'Pakistan' : 'Bangladesh';
   await logInAs(page, 'admin');
-  await page.getByRole('link', { name: 'Duty rates' }).click();
+  await page.getByRole('link', { name: 'Duty rates', exact: true }).click();
   const entry = page
     .locator('section', { has: page.getByRole('heading', { name: 'Leather wallet' }) })
     .locator('details', { hasText: country })
@@ -407,7 +407,7 @@ test('orders from a file of the brand are checked first, then saved [I1, I3, I4]
   const item = `Import ${project.name} ${Date.now()}`;
   const lines = `Style;Pieces;PO\n${item};1.200;P-1\n${item} two;many;P-1\n`;
   await logInAs(page, 'operations');
-  await page.getByRole('link', { name: 'Import' }).click();
+  await page.getByRole('link', { name: 'Import', exact: true }).click();
   const form = page.getByRole('region', { name: 'From Excel or CSV' });
   await form.getByLabel('Brand').selectOption('Brand Sued');
   await form
@@ -496,11 +496,11 @@ test('an export and a printed report contain only what the brand may see [E1, E2
 }) => {
   await logInAs(page, 'nord');
   const started = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'CSV' }).click();
+  await page.getByRole('link', { name: 'CSV', exact: true }).click();
   const text = readFileSync(await (await started).path(), 'utf8');
   expect(text).toContain('LL-2038');
   for (const hidden of ['Factory', 'LL-2044']) expect(text).not.toContain(hidden);
-  await page.getByRole('link', { name: 'Status report' }).click();
+  await page.getByRole('link', { name: 'Status report', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Status report for Brand Nord' })).toBeVisible();
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByRole('navigation')).toBeHidden();
