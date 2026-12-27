@@ -175,7 +175,7 @@ It covers orders, updates, users, stages and duty rates. If there is ever a disp
 - **`one_time_links`**: `token_hash`, `user_id`, `purpose`, `expires_at`, `used_at`
 - **`login_attempts`**: `email_hash`, `address_hash`, `attempted_at`, `successful`
 - **`sim_products`**: `id`, `name`, `customs_code`, `default_price`, `default_freight`
-- **`duty_rates`**: `id`, `sim_product_id`, `country`, `rate_today`, `rate_with_deal`, `reason`, `source_url`, `checked_on`
+- **`duty_rates`**: `id`, `sim_product_id`, `country`, `rate_today`, `rate_with_deal`, `reason`, `sources` (list of name and link), `checked_on` (empty when a rate was changed and not checked yet)
 
 ## 10. Rules the database enforces
 

@@ -1,0 +1,20 @@
+const EURO = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' });
+const WHOLE_EURO = new Intl.NumberFormat('en-GB', {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 0,
+});
+const NUMBER = new Intl.NumberFormat('en-GB');
+const DAY = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+
+export const euros = (cents: number) => EURO.format(cents / 100);
+export const wholeEuros = (cents: number) => WHOLE_EURO.format(cents / 100);
+export const wholeNumber = (value: number) => NUMBER.format(value);
+/** Turns "2026-12-27" into "27 December 2026". */
+export const longDate = (isoDate: string) => DAY.format(new Date(`${isoDate}T00:00:00Z`));
+
+/** Reads what a visitor typed. Empty, unreadable or out of range gives undefined, never a guess. */
+export function readNumber(text: string, lowest: number, highest: number): number | undefined {
+  const value = text.trim() === '' ? NaN : Number(text);
+  return value >= lowest && value <= highest ? value : undefined;
+}

@@ -20,19 +20,20 @@ You review the result at the end of each phase before the next one starts.
 **You check:** a deliberately bad change is stopped.
 
 ## Phase 1: public website
-- [ ] 1.1 Colours, fonts, header, menu, footer, English only, no tracking (W1, W4, W5, W8)
-- [ ] 1.2 Home page with five panels (W2)
-- [ ] 1.3 About, products, approach (W1, W7)
-- [ ] 1.4 Contact and legal pages from settings (W3, W6)
-- [ ] 1.5 Duty calculation (S3, S4, S5)
-- [ ] 1.6 Simulator page with sources, rates from the database (S1, S2, S6, S8)
-- [ ] 1.7 Phone, keyboard and accessibility tests (W5)
+- [x] 1.1 Colours, fonts, header, menu, footer, English only, no tracking (W1, W4, W5, W8)
+- [x] 1.2 Home page with five panels (W2)
+- [x] 1.3 About, products, approach (W1, W7)
+- [x] 1.4 Contact and legal pages from settings (W3, W6)
+- [x] 1.5 Duty calculation (S3, S4, S5)
+- [x] 1.6 Simulator page with sources, rates from the database (S1, S2, S6, S8)
+- [x] 1.7 Phone, keyboard and accessibility tests (W5)
 
 **You check:** the site on your laptop and phone.
 
 ## Phase 2: login and permissions
 - [ ] 2.1 Users, brands, suppliers, factories (P1)
 - [ ] 2.2 Login, logout, attempt limits (L2, L4)
+- [ ] 2.2a Before login goes live: allow only our own scripts to run (content security policy)
 - [ ] 2.3 Invitations, resets, disabling accounts, admin-only user management (A3, L1, L3, L5)
 - [ ] 2.4 Access list and order filter, with tests for all four user types (A1, A2, P1, P2, P4)
 - [ ] 2.5 Activity log (U5)
@@ -46,7 +47,7 @@ You review the result at the end of each phase before the next one starts.
 - [ ] 3.4 Supplier update screen, phone first (U1)
 - [ ] 3.5 Check queue: verify or send back (U2, U3, U4)
 - [ ] 3.6 Brand dashboard (P1, P2, P3)
-- [ ] 3.7 Duty rate editor (S7)
+- [ ] 3.7 Duty rate editor (S7), including the dates now written in the simulator text
 
 **You check:** a full order, from supplier update to brand view.
 
