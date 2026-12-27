@@ -13,6 +13,7 @@ import ProductsPage from '@/app/(site)/products/page';
 import RootLayout, { generateMetadata } from '@/app/layout';
 import NotFound from '@/app/not-found';
 import { register } from '@/instrumentation';
+import * as cleaning from '@/server/cleaning';
 import * as firstAdmin from '@/server/first-admin';
 import * as photos from '@/server/photos';
 
@@ -34,6 +35,7 @@ describe('settings on the pages [W6]', () => {
     vi.stubEnv('CONTACT_EMAIL', 'team@test.example');
     vi.stubEnv('CONTACT_WHATSAPP', '+49 30 123456');
     vi.stubEnv('SITE_URL', 'https://test.example');
+    vi.stubEnv('SECRET_KEY', 'x'.repeat(32));
   });
 
   it('contact page links to email and WhatsApp [W3]', () => {
@@ -141,8 +143,10 @@ describe('server start', () => {
     const exit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const welcome = vi.spyOn(firstAdmin, 'welcomeFirstAdmin').mockResolvedValue();
+    const clean = vi.spyOn(cleaning, 'startCleaning').mockResolvedValue();
     vi.stubEnv('NEXT_RUNTIME', 'nodejs');
     await register();
+    expect(clean).toHaveBeenCalledOnce();
     expect(welcome).toHaveBeenCalledOnce();
     expect(exit).not.toHaveBeenCalled();
 

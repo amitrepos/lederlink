@@ -1,14 +1,14 @@
-import { and, eq, gt, lt, or, sql } from 'drizzle-orm';
+import { and, eq, gt, or, sql } from 'drizzle-orm';
+import { visitorOf } from '@/domain/address';
 import { checkPassword } from './passwords';
 import { currentDb } from './db/client';
 import { brands, loginAttempts, suppliers, users } from './db/schema';
 import { accountWorks } from './session';
-import { fingerprint, inHours } from './tokens';
+import { inHours, scramble } from './tokens';
 
 /** Failed logins allowed within 15 minutes [L4]. */
 export const LIMITS = { accountFromAddress: 5, address: 30, account: 50 };
 const WINDOW_HOURS = 0.25;
-const KEEP_HOURS = 24;
 
 /** The scrambled password goes along so that the login can check it has not changed since. */
 export type LoginResult = { userId: number; passwordHash: string } | 'wrong' | 'blocked';
@@ -19,12 +19,11 @@ export async function checkLogin(
   address: string,
 ): Promise<LoginResult> {
   const db = currentDb();
-  const emailHash = fingerprint(email);
-  const addressHash = fingerprint(address);
+  const emailHash = scramble(email);
+  const addressHash = scramble(visitorOf(address));
   const sameEmail = eq(loginAttempts.emailHash, emailHash);
   const sameAddress = eq(loginAttempts.addressHash, addressHash);
 
-  await db.delete(loginAttempts).where(lt(loginAttempts.attemptedAt, inHours(-KEEP_HOURS)));
   // Counted as failed before the check, so many attempts at the same moment cannot slip through.
   const [attempt] = await db
     .insert(loginAttempts)

@@ -41,7 +41,7 @@ Business rules live in `src/domain`, separate from screens. They can then be tes
 
 Settings are read when the server starts, not built into the pages. The app refuses to start if a required setting is missing, and names the missing one.
 
-`SITE_URL`, `COMPANY_NAME`, `COMPANY_ADDRESS`, `CONTACT_EMAIL`, `CONTACT_WHATSAPP`, `DATABASE_URL`, `UPLOAD_DIR`, `EMAIL_ENABLED`, `EMAIL_API_KEY`, `GOOGLE_SHEETS_KEY` (optional), `FIRST_ADMIN_EMAIL` (optional)
+`SITE_URL`, `COMPANY_NAME`, `COMPANY_ADDRESS`, `CONTACT_EMAIL`, `CONTACT_WHATSAPP`, `DATABASE_URL`, `UPLOAD_DIR`, `SECRET_KEY` (only on a real server), `EMAIL_ENABLED`, `EMAIL_API_KEY`, `GOOGLE_SHEETS_KEY` (optional), `FIRST_ADMIN_EMAIL` (optional)
 
 `.env.example` lists them all with placeholders.
 
@@ -80,7 +80,8 @@ A row with the same brand, purchase order number and item as an existing order i
 ## 5. Security
 
 - Passwords are hashed with Argon2id, which is built into Node. Sessions are stored in Postgres, with secure, HTTP-only cookies. [L2]
-- Login attempts are limited by account and by address. An unknown email gets the same answer in the same time as a wrong password. Attempts are deleted after 24 hours. [L4]
+- Login attempts are limited by account and by address. An unknown email gets the same answer in the same time as a wrong password. Attempts are deleted after 24 hours, checked every hour. Emails and addresses are stored scrambled with `SECRET_KEY`. All IPv6 addresses of one connection count as one. [L4]
+- Database errors in the log of the site and of database changes contain no values, only the query and the reason. Postgres itself logs only fatal problems, on the real server too. [P6]
 - The visitor's address is the last one in `X-Forwarded-For`, so the web server on AWS must set it itself. [L4]
 - Only our own scripts run in the browser: each page has a one-time code that every script must carry.
 - **One permission layer.** All portal data goes through functions that take the logged-in user and filter by role. Pages cannot query the database directly, and a lint rule enforces this. [P1]

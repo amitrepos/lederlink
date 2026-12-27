@@ -11,11 +11,12 @@ import {
   suppliers,
   users,
 } from '@/server/db/schema';
+import { cleanUp, startCleaning } from '@/server/cleaning';
 import { choosePassword, readLink } from '@/server/links';
 import { checkLogin, LIMITS } from '@/server/login';
 import { checkPassword, hashPassword } from '@/server/passwords';
 import { currentUser, requireUser, requireUserWho, startSession } from '@/server/session';
-import { fingerprint, inHours } from '@/server/tokens';
+import { fingerprint, inHours, scramble } from '@/server/tokens';
 import { newLink, setDisabled } from '@/server/users';
 import { browser } from './browser';
 import { TEST_DATABASE_URL } from './database';
@@ -86,6 +87,7 @@ describe('logging in and out [L2]', () => {
 
   it('uses a safe-connection cookie on the live site', async () => {
     vi.stubEnv('SITE_URL', 'https://lederlink.example');
+    vi.stubEnv('SECRET_KEY', 'x'.repeat(32));
     const user = await addUser();
     await enter(user.id);
     expect([...browser.cookies.keys()]).toEqual(['__Host-lederlink']);
@@ -162,7 +164,7 @@ describe('failed logins', () => {
     for (let i = 0; i < 5; i++) await checkLogin(user.email, 'wrong', attacker);
     for (let i = 0; i < 50; i++)
       expect(await checkLogin(user.email, 'wrong', attacker)).toBe('blocked');
-    const mine = eq(loginAttempts.emailHash, fingerprint(user.email));
+    const mine = eq(loginAttempts.emailHash, scramble(user.email));
     expect(await currentDb().select().from(loginAttempts).where(mine)).toHaveLength(5);
     expect(await checkLogin(user.email, PASSWORD, unique('home'))).toMatchObject({
       userId: user.id,
@@ -198,32 +200,69 @@ describe('failed logins', () => {
 
   it('blocks an address that tries many accounts', async () => {
     const [user, address] = [await addUser(), unique('address')];
-    const values = { emailHash: 'others', addressHash: fingerprint(address) };
+    const values = { emailHash: 'others', addressHash: scramble(address) };
     await failures(LIMITS.address - 1, values);
     expect(await checkLogin(user.email, PASSWORD, address)).toMatchObject({ userId: user.id });
     await failures(1, values);
     expect(await checkLogin(user.email, PASSWORD, address)).toBe('blocked');
   });
 
+  it('counts all IPv6 addresses of one connection together, and stores none readable', async () => {
+    const user = await addUser();
+    const group = Math.floor(Math.random() * 65_000 + 1).toString(16);
+    for (let i = 1; i <= LIMITS.accountFromAddress; i++)
+      expect(await checkLogin(user.email, 'wrong', `2001:db8:1:${group}::${i}`)).toBe('wrong');
+    expect(await checkLogin(user.email, PASSWORD, `2001:db8:1:${group}:9::9`)).toBe('blocked');
+    const mine = eq(loginAttempts.emailHash, scramble(user.email));
+    const [stored] = await currentDb().select().from(loginAttempts).where(mine);
+    expect(stored!.emailHash).not.toBe(fingerprint(user.email));
+    expect(stored!.addressHash).toBe(scramble(`2001:db8:1:${group}::/64`));
+    vi.stubEnv('SECRET_KEY', 'another secret');
+    expect(scramble(user.email)).not.toBe(stored!.emailHash);
+  });
+
+  it('forgets attempts after a day, even when nobody logs in', async () => {
+    const name = unique('old');
+    await failures(1, { emailHash: name, addressHash: 'yesterday' }, 24.1);
+    await failures(1, { emailHash: name, addressHash: 'today' }, 23.9);
+    const every = vi.spyOn(globalThis, 'setInterval');
+    await startCleaning();
+    clearInterval(every.mock.results[0]!.value);
+    expect(every).toHaveBeenCalledExactlyOnceWith(cleanUp, 3_600_000);
+    const left = await currentDb()
+      .select()
+      .from(loginAttempts)
+      .where(eq(loginAttempts.emailHash, name));
+    expect(left.map(({ addressHash }) => addressHash)).toEqual(['today']);
+  });
+
+  it('keeps running when old attempts cannot be deleted', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(currentDb(), 'delete').mockImplementation(() => {
+      throw new Error('no connection');
+    });
+    await cleanUp();
+    expect(log).toHaveBeenCalledWith('Old login attempts were not deleted:', 'no connection');
+  });
+
   it('blocks an account that is tried from many addresses', async () => {
     const user = await addUser();
-    const values = { emailHash: fingerprint(user.email), addressHash: 'others' };
+    const values = { emailHash: scramble(user.email), addressHash: 'others' };
     await failures(LIMITS.account - 1, values);
     expect(await checkLogin(user.email, PASSWORD, unique('a'))).toMatchObject({ userId: user.id });
     await failures(1, values);
     expect(await checkLogin(user.email, PASSWORD, unique('a'))).toBe('blocked');
   });
 
-  it('ends the block after 15 minutes and forgets attempts after a day', async () => {
+  it('ends the block after 15 minutes', async () => {
     const [user, address] = [await addUser(), unique('address')];
-    const values = { emailHash: fingerprint(user.email), addressHash: fingerprint(address) };
+    const values = { emailHash: scramble(user.email), addressHash: scramble(address) };
     await failures(LIMITS.accountFromAddress, values, 0.24);
     expect(await checkLogin(user.email, PASSWORD, address)).toBe('blocked');
     await currentDb()
       .update(loginAttempts)
       .set({ attemptedAt: inHours(-0.26) })
       .where(eq(loginAttempts.addressHash, values.addressHash));
-    await failures(1, { ...values, addressHash: 'yesterday' }, 25);
     expect(await checkLogin(user.email, PASSWORD, address)).toMatchObject({ userId: user.id });
     const left = await currentDb()
       .select()

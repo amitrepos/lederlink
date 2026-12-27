@@ -229,6 +229,11 @@ describe('demo accounts, whose password is public, stay on this computer', () =>
   );
 });
 
+it('the database log repeats no values from failed queries [P6]', () => {
+  expect(readFileSync('compose.yaml', 'utf8')).toContain('-c log_min_messages=fatal');
+  expect(readFileSync('scripts/migrate.mjs', 'utf8')).toMatch(/^hideValuesInErrors\(\);$/m);
+});
+
 it('the site you try out is not open to others on the same network', () => {
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
   expect(scripts.dev).toContain('-H 127.0.0.1');

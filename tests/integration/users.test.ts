@@ -421,9 +421,9 @@ describe('activity log [U5]', () => {
     sql`delete from audit_log`,
     sql`truncate audit_log`,
   ])('cannot be changed (%#)', async (change) => {
-    await expect(currentDb().execute(change)).rejects.toMatchObject({
-      cause: { message: 'The activity log cannot be changed' },
-    });
+    await expect(currentDb().execute(change)).rejects.toThrow(
+      'Reason: The activity log cannot be changed',
+    );
   });
 
   it('shows the newest first, page by page', async () => {

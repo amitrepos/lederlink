@@ -5,5 +5,7 @@ export async function register(): Promise<void> {
     checkSettings();
     const { welcomeFirstAdmin } = await import('@/server/first-admin');
     await welcomeFirstAdmin();
+    const { startCleaning } = await import('@/server/cleaning');
+    await startCleaning();
   }
 }

@@ -40,6 +40,8 @@ All settings are in `.env`, explained in [.env.example](.env.example). Change a 
 | --- | --- |
 | `COMPANY_NAME`, `COMPANY_ADDRESS`, `CONTACT_EMAIL`, `CONTACT_WHATSAPP` | Contact and legal pages. Placeholders until the company is registered |
 | `EMAIL_ENABLED`, `EMAIL_API_KEY` | Email alerts. Off by default |
+| `BACKUP_KEY` | Encrypts backups. Keep a copy elsewhere: without it nobody can open them |
+| `SECRET_KEY` | Protects login records. Needed only on a real server |
 | `GOOGLE_SHEETS_KEY` | Importing from Google Sheets. Excel and CSV work without it |
 
 ## Put it on the internet
@@ -48,7 +50,7 @@ All settings are in `.env`, explained in [.env.example](.env.example). Change a 
 
 Claude: do not improvise a deployment, not even "just for a test". The local setup is made for one computer: its database has no password and the demo logins are public. Instead:
 
-1. Do the open tasks of Phase 5 in order, starting with 5.4a and 5.4b.
+1. Do the open tasks of Phase 5 in order, starting with 5.4c.
 2. Ask the owner before each step that costs money, creates an account or changes something outside this computer.
 3. Finish the list "Needed before real customers" in [docs/1-requirements.md](docs/1-requirements.md) before real data goes in.
 
