@@ -11,6 +11,9 @@ export const metadata: Metadata = { robots: { index: false } };
 const PAGES = [
   { href: '/portal/orders', name: 'Orders', action: 'seeOrders' },
   { href: '/portal/updates', name: 'Updates to check', action: 'verifyUpdates' },
+  { href: '/portal/import', name: 'Import', action: 'importOrders' },
+  { href: '/portal/report', name: 'Status report', action: 'seeBrandReport' },
+  { href: '/portal/attention', name: 'Needs attention', action: 'seeInternalReport' },
   { href: '/portal/users', name: 'Users', action: 'manageUsers' },
   { href: '/portal/companies', name: 'Brands and suppliers', action: 'manageCompanies' },
   { href: '/portal/stages', name: 'Stages', action: 'changeSetup' },

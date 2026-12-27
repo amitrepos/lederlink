@@ -7,6 +7,19 @@ const optional = z
   .optional()
   .transform((value) => value || undefined);
 
+/** The key file from Google, as text or in Base64, which fits on one line. */
+const googleKey = z.object({ client_email: z.email(), private_key: z.string().min(1) });
+function readKey(text: string | undefined, context: z.RefinementCtx) {
+  if (text === undefined) return undefined;
+  try {
+    const json = text.startsWith('{') ? text : Buffer.from(text, 'base64').toString();
+    return googleKey.parse(JSON.parse(json));
+  } catch {
+    context.addIssue('is not a key file from Google');
+    return z.NEVER;
+  }
+}
+
 const schema = z
   .object({
     SITE_URL: z.url({ protocol: /^https?$/ }),
@@ -18,7 +31,7 @@ const schema = z
     UPLOAD_DIR: required,
     EMAIL_ENABLED: z.enum(['true', 'false']).transform((value) => value === 'true'),
     EMAIL_API_KEY: optional,
-    GOOGLE_SHEETS_KEY: optional,
+    GOOGLE_SHEETS_KEY: optional.transform(readKey),
     FIRST_ADMIN_EMAIL: z
       .union([z.literal(''), z.email().toLowerCase()])
       .optional()

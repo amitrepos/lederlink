@@ -213,7 +213,7 @@ describe('menu and access [A2]', () => {
   it('shows only what the user may open', async () => {
     await as(w.admin);
     expect(await html(PortalLayout({ children: 'content' }))).toMatch(
-      /Orders.*Updates to check.*Users.*Brands and suppliers.*Stages.*Duty rates.*Activity.*content/s,
+      /Orders.*Updates to check.*Import.*Status report.*Needs attention.*Users.*Brands and suppliers.*Stages.*Duty rates.*Activity.*content/s,
     );
     for (const user of [w.operations, w.brandUser, w.supplierUser]) {
       await as(user);
@@ -221,7 +221,9 @@ describe('menu and access [A2]', () => {
       expect(page).toContain(user.name);
       expect(page.match(/href="\/[^"]*"/g)).toEqual([
         'href="/portal/orders"',
-        ...(user === w.operations ? ['href="/portal/updates"'] : []),
+        ...(user === w.operations ? ['href="/portal/updates"', 'href="/portal/import"'] : []),
+        ...(user === w.supplierUser ? [] : ['href="/portal/report"']),
+        ...(user === w.operations ? ['href="/portal/attention"'] : []),
       ]);
     }
   });
@@ -555,6 +557,8 @@ describe('order pages', () => {
     const ids = sent.map(({ id }) => id).sort((a, b) => a - b);
     expect((await listWaiting(w.operations)).map(({ id }) => id)).toEqual(ids.slice(0, 50));
     expect(await html(UpdatesPage())).toContain('51 updates, the oldest first');
+    // Test files share the database, in any order.
+    await currentDb().update(orders).set({ state: 'cancelled' }).where(eq(orders.id, many.id));
     await currentDb().update(orders).set({ state: 'active' }).where(eq(orders.id, w.order.id));
   });
 });

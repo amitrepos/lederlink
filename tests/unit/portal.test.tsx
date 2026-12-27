@@ -37,6 +37,24 @@ describe('form', () => {
     expect(field().value).toBe('Kim');
   });
 
+  it('says that files are too large, instead of a lost connection', async () => {
+    const action = vi.fn<FormAction>().mockResolvedValue({ done: 'Saved' });
+    show(action);
+    const attached = vi.spyOn(FormData.prototype, 'values');
+    const attach = (size: number) =>
+      attached.mockImplementation(() =>
+        ['text', new File([new Uint8Array(size)], 'a.pdf')].values(),
+      );
+    attach(30 * 1024 * 1024 + 1);
+    send('Kim');
+    expect(await screen.findByText(/too large. Send at most 30 MB together/)).toBeTruthy();
+    expect(action).not.toHaveBeenCalled();
+    attach(30 * 1024 * 1024);
+    send('Kim');
+    expect(await screen.findByText('Saved')).toBeTruthy();
+    attached.mockRestore();
+  });
+
   it('cannot be sent twice while it is working', async () => {
     const work = Promise.withResolvers<FormState>();
     const action = vi.fn<FormAction>(() => work.promise);

@@ -40,6 +40,12 @@ export function UpdateForm({ orderNumber, stage, today, returned, canComplete = 
           defaultValue={returned?.happenedOn ?? today}
         />
       </label>
+      <label>
+        {returned
+          ? 'Photos (add them again, up to 3, 10 MB each)'
+          : 'Photos (optional, up to 3, 10 MB each)'}
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" multiple />
+      </label>
       {canComplete && (
         <label className="checkbox">
           <input type="checkbox" name="completesStage" defaultChecked={returned?.completesStage} />

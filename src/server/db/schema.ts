@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   date,
@@ -16,6 +17,8 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import type { UserType } from '@/domain/access';
+import type { FileKind, FileType } from '@/domain/files';
+import type { ImportField, ImportSettings } from '@/domain/import-rows';
 import type { Country } from '@/domain/landed-cost';
 
 /** Bags, shoes and so on. Each type has its own stage list [O3]. */
@@ -186,6 +189,8 @@ export const orders = pgTable(
     quantity: integer().notNull(),
     startDate: date().notNull(),
     state: text().$type<'active' | 'cancelled'>().notNull().default('active'),
+    /** Where it came from. Empty when typed in [I5]. */
+    importId: integer().references((): AnyPgColumn => imports.id),
     createdBy: integer()
       .notNull()
       .references(() => users.id),
@@ -241,6 +246,7 @@ export const updates = pgTable(
     replacesUpdateId: integer().unique(),
   },
   (table) => [
+    unique('update_with_its_order').on(table.id, table.orderId),
     // The stage must belong to the same order.
     foreignKey({
       name: 'update_stage_of_same_order',
@@ -266,6 +272,102 @@ export const updates = pgTable(
       .where(sql`${table.completesStage} and ${table.state} = 'pending'`),
     index().on(table.orderId),
   ],
+);
+
+/** Photos of updates, and documents of orders. The files themselves are in a private folder. */
+export const files = pgTable(
+  'files',
+  {
+    id: id(),
+    orderId: integer()
+      .notNull()
+      .references(() => orders.id),
+    /** Only for photos, which are visible like their update [P3]. */
+    updateId: integer(),
+    kind: text().$type<FileKind>().notNull(),
+    /** Random. It is the name in the private folder and in the web address. */
+    key: text('storage_name').notNull().unique(),
+    name: text().notNull(),
+    type: text().$type<FileType>().notNull(),
+    sharedWithBrand: boolean().notNull().default(false),
+    sharedWithSupplier: boolean().notNull().default(false),
+    uploadedBy: integer()
+      .notNull()
+      .references(() => users.id),
+    uploadedAt: moment().notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'files_update_of_same_order',
+      columns: [table.updateId, table.orderId],
+      foreignColumns: [updates.id, updates.orderId],
+    }),
+    check(
+      'known_file_kind',
+      sql`${table.kind} in ('photo', 'sample_report', 'inline_report', 'final_report', 'purchase_order', 'shipping_document', 'other')`,
+    ),
+    // A photo is never shared by hand, and only photos belong to an update.
+    check(
+      'photo_belongs_to_update',
+      sql`(${table.kind} = 'photo') = (${table.updateId} is not null)`,
+    ),
+    check(
+      'photo_follows_update',
+      sql`${table.kind} <> 'photo' or not (${table.sharedWithBrand} or ${table.sharedWithSupplier})`,
+    ),
+    index().on(table.orderId),
+  ],
+);
+
+export type ImportSource = 'excel' | 'csv' | 'google_sheet';
+
+/** One row per import. The original file is kept, so an order can be traced to it [I5]. */
+export const imports = pgTable(
+  'imports',
+  {
+    id: id(),
+    brandId: integer()
+      .notNull()
+      .references(() => brands.id),
+    source: text().$type<ImportSource>().notNull(),
+    sourceName: text().notNull(),
+    storedCopy: text().notNull().unique(),
+    /** The matched columns and what applies to all rows. Empty until staff have chosen. */
+    settings: jsonb().$type<ImportSettings>(),
+    state: text().$type<'preview' | 'confirmed' | 'cancelled'>().notNull().default('preview'),
+    rowsNew: integer().notNull().default(0),
+    rowsChanged: integer().notNull().default(0),
+    rowsFailed: integer().notNull().default(0),
+    createdBy: integer()
+      .notNull()
+      .references(() => users.id),
+    createdAt: moment().notNull().defaultNow(),
+    confirmedBy: integer().references(() => users.id),
+    confirmedAt: moment(),
+  },
+  (table) => [
+    check('known_source', sql`${table.source} in ('excel', 'csv', 'google_sheet')`),
+    check(
+      'confirmed_by_someone',
+      sql`${table.state} in ('preview', 'cancelled') and ${table.confirmedBy} is null and ${table.confirmedAt} is null
+        or ${table.state} = 'confirmed' and ${table.confirmedBy} is not null and ${table.confirmedAt} is not null and ${table.settings} is not null`,
+    ),
+    index().on(table.brandId),
+  ],
+);
+
+/** What the brand calls our fields. Remembered for its next import [I3]. */
+export const importMappings = pgTable(
+  'import_mappings',
+  {
+    id: id(),
+    brandId: integer()
+      .notNull()
+      .references(() => brands.id),
+    ourField: text().$type<ImportField>().notNull(),
+    theirColumn: text().notNull(),
+  },
+  (table) => [unique('one_column_per_field').on(table.brandId, table.ourField)],
 );
 
 /** Only added to. A database rule refuses changes and deletion [U5]. */

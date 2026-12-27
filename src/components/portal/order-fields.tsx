@@ -12,7 +12,7 @@ type Props = {
     startDate: string;
     brandId: number;
     factoryId: number;
-    hasUpdates: boolean;
+    isFixed: boolean;
     seen: string;
   };
 };
@@ -35,8 +35,8 @@ export function OrderFields({ choices, order }: Props) {
   return (
     <>
       {order && <Seen value={order.seen} />}
-      {order?.hasUpdates ? (
-        <p>Brand and factory are fixed, because the supplier has already reported progress.</p>
+      {order?.isFixed ? (
+        <p>Brand and factory are fixed, because this order already has updates or documents.</p>
       ) : (
         <>
           <Select label="Brand" name="brandId" list={choices.brands} current={order?.brandId} />

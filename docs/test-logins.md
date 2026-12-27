@@ -24,4 +24,9 @@ Made-up accounts for trying out the portal. They exist only in the demo database
 
 After 5 wrong passwords, an account is blocked for 15 minutes.
 
+6. Log in as Operations and open "Import". Use a small Excel or CSV file with made-up orders, look at the preview and save it.
+7. As Operations, add a document to LL-2041. Brand Nord cannot see it until you share it.
+8. As Supplier Hanoi, send an update with a photo. Brand Nord sees it only after it is verified.
+9. As Brand Nord, open "Status report" and export the orders to Excel.
+
 To set it up on another computer, start the project with `npm run local`, then run `npm run demo` once.

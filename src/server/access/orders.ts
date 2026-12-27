@@ -2,7 +2,16 @@ import { and, asc, desc, eq, exists, inArray, isNull, not, type SQL, sql } from 
 import { alias } from 'drizzle-orm/pg-core';
 import { byUrgency, progress, type Stage, type Status, todayInBerlin } from '@/domain/progress';
 import { currentDb } from '../db/client';
-import { brands, factories, orders, orderStages, productTypes, updates } from '../db/schema';
+import {
+  brands,
+  factories,
+  files,
+  imports,
+  orders,
+  orderStages,
+  productTypes,
+  updates,
+} from '../db/schema';
 import { allow, type SessionUser } from './allow';
 
 /** Nothing for staff. For others, only their own orders: no company means no orders [P1]. */
@@ -26,11 +35,12 @@ const EVERYONE = {
 };
 const FACTORY = { factory: factories.name };
 const BRAND = { brand: brands.name, poNumber: orders.brandPoNumber };
+const SOURCE = { importedFrom: imports.sourceName };
 
 /** What each user type reads from the database. Hidden names are never even fetched [P2, P4]. */
 const COLUMNS = {
-  admin: { ...EVERYONE, ...FACTORY, ...BRAND },
-  operations: { ...EVERYONE, ...FACTORY, ...BRAND },
+  admin: { ...EVERYONE, ...FACTORY, ...BRAND, ...SOURCE },
+  operations: { ...EVERYONE, ...FACTORY, ...BRAND, ...SOURCE },
   supplier: { ...EVERYONE, ...FACTORY },
   brand: { ...EVERYONE, ...BRAND },
 };
@@ -49,6 +59,7 @@ type OrderRow = {
   factory?: string;
   brand?: string;
   poNumber?: string;
+  importedFrom?: string | null;
 };
 export type OrderView = OrderRow & {
   stages: OrderStage[];
@@ -62,6 +73,7 @@ const visible = (user: SessionUser, only: SQL | undefined) =>
     .innerJoin(brands, eq(orders.brandId, brands.id))
     .innerJoin(factories, eq(orders.factoryId, factories.id))
     .innerJoin(productTypes, eq(orders.productTypeId, productTypes.id))
+    .leftJoin(imports, eq(orders.importId, imports.id))
     .where(and(ownOnly(user), only))
     .orderBy(desc(orders.id))
     .$dynamic();
@@ -105,12 +117,20 @@ export type OrderList = {
   hasMore: boolean;
 };
 
+/** Without pages, for exports and reports. The newest first. */
+export const listAllOrders = async (user: SessionUser): Promise<OrderView[]> =>
+  withStages(await visible(user, undefined));
+
 /** Orders in progress, the most urgent first [O5]. */
-export async function listOrders(user: SessionUser, page = 1): Promise<OrderList> {
+export async function listOrders(
+  user: SessionUser,
+  page = 1,
+): Promise<OrderList & { all: OrderView[] }> {
   const all = await withStages(await visible(user, unfinished()));
   all.sort((a, b) => byUrgency(a.progress, b.progress));
   return {
     orders: all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    all,
     statuses: all.map((order) => order.progress.status),
     hasMore: all.length > page * PAGE_SIZE,
   };
@@ -163,15 +183,37 @@ export type UpdateView = {
   state: 'pending' | 'verified' | 'returned';
   returnReason: string | null;
   replacesUpdateId: number | null;
+  /** Keys of its photos [U1]. */
+  photos: string[];
 };
 
-/** The newest first. Brands get verified updates only, without anything about the check [P3]. */
-export async function listUpdates(user: SessionUser, order: OrderView): Promise<UpdateView[]> {
+/** Only for updates that were already found for this user. */
+export async function photoKeys(updateIds: number[]) {
+  const rows = await currentDb()
+    .select({ updateId: files.updateId, key: files.key })
+    .from(files)
+    .where(inArray(files.updateId, updateIds))
+    .orderBy(asc(files.id));
+  return (id: number) => rows.filter(({ updateId }) => updateId === id).map(({ key }) => key);
+}
+
+export const listUpdates = async (user: SessionUser, order: OrderView) =>
+  (await updatesByOrder(user, [order]))(order);
+
+/**
+ * The newest first. Brands get verified updates only, without anything about the check [P3].
+ * Reads the updates of all these orders at once.
+ */
+export async function updatesByOrder(
+  user: SessionUser,
+  list: OrderView[],
+): Promise<(order: OrderView) => UpdateView[]> {
   const isBrand = user.userType === 'brand';
   const verifiedOnly = isBrand ? eq(updates.state, 'verified') : undefined;
   const rows = await currentDb()
     .select({
       id: updates.id,
+      orderId: updates.orderId,
       stage: orderStages.name,
       note: updates.note,
       completesStage: updates.completesStage,
@@ -184,8 +226,25 @@ export async function listUpdates(user: SessionUser, order: OrderView): Promise<
     .innerJoin(orderStages, eq(updates.orderStageId, orderStages.id))
     .innerJoin(orders, eq(updates.orderId, orders.id))
     .innerJoin(factories, eq(orders.factoryId, factories.id))
-    .where(and(ownOnly(user), eq(updates.orderId, order.id), verifiedOnly))
+    .where(
+      and(
+        ownOnly(user),
+        inArray(
+          updates.orderId,
+          list.map(({ id }) => id),
+        ),
+        verifiedOnly,
+      ),
+    )
     .orderBy(desc(updates.id));
+  const photosOf = await photoKeys(rows.map(({ id }) => id));
   // Gaps in the numbers, or a link to an earlier version, would show that there are hidden updates.
-  return isBrand ? rows.map((row, id) => ({ ...row, id, replacesUpdateId: null })) : rows;
+  return (order) =>
+    rows
+      .flatMap(({ orderId, ...row }) => (orderId === order.id ? [row] : []))
+      .map((row, index) => ({
+        ...row,
+        photos: photosOf(row.id),
+        ...(isBrand && { id: index, replacesUpdateId: null }),
+      }));
 }

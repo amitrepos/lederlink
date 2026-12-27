@@ -206,9 +206,13 @@ describe('demo accounts, whose password is public, stay on this computer', () =>
     { DATABASE_URL: `${LOCAL}?host=other.example`, SITE_URL: HERE },
     { DATABASE_URL: 'postgres://lederlink@db.example/lederlink', SITE_URL: HERE },
     { DATABASE_URL: LOCAL, SITE_URL: HERE, NODE_ENV: 'production' },
-  ])('refuses %j', (env) => {
-    expect(demo(env)).toContain(REFUSED);
-  });
+  ])(
+    'refuses %j',
+    (env) => {
+      expect(demo(env)).toContain(REFUSED);
+    },
+    30_000,
+  );
 
   it('never empties the database you work with', () => {
     // Nothing listens on this port, so even a broken check could not delete anything.

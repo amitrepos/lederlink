@@ -50,6 +50,13 @@
       "when": 1798372777411,
       "tag": "0006_starting_stages",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798375074321,
+      "tag": "0007_files_and_imports",
+      "breakpoints": true
     }
   ]
 }

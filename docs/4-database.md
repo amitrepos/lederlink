@@ -80,7 +80,7 @@ These are the lists admins edit. [O2, O3]
 | `item`, `quantity` | For example Card holder, black, 3,000 |
 | `start_date` | Planned dates count from here |
 | `state` | `active` or `cancelled` |
-| `import_id` | Which import it came from. Empty if typed in. Added in Phase 4 |
+| `import_id` | Which import it came from. Empty if typed in |
 | `created_by`, `created_at` | Who and when |
 
 **`order_stages`**: the order's own copy of its stages [O4]
@@ -112,7 +112,8 @@ These are the lists admins edit. [O2, O3]
 |---|---|
 | `id`, `order_id` | Which order |
 | `update_id` | Only for photos in an update |
-| `kind` | Photo, sample report, inline report, final report, purchase order, shipping document |
+| `kind` | Photo, sample report, inline report, final report, purchase order, shipping document or other |
+| `name`, `type` | Original file name of a document, for staff only. The type comes from the content |
 | `storage_name` | Where the file is stored. The file itself is not in the database |
 | `shared_with_brand`, `shared_with_supplier` | Both off until staff switch them on |
 | `uploaded_by`, `uploaded_at` | Who and when |
@@ -125,7 +126,7 @@ A photo in an update becomes visible to the brand only when that update is verif
 |---|---|
 | `id`, `brand_id` | Whose data it is |
 | `source` | `excel`, `csv` or `google_sheet` |
-| `source_name` | File name or sheet link |
+| `source_name` | File name or sheet title |
 | `stored_copy` | Where the original copy is kept |
 | `state` | `preview`, `confirmed` or `cancelled` |
 | `rows_new`, `rows_changed`, `rows_failed` | Result |
@@ -184,6 +185,7 @@ It covers orders, updates, users, companies, stages and duty rates. The database
 - A stage position appears only once per order.
 - Quantity is above zero. Duty is from 0 to 100.
 - A returned update must have a reason, and can be corrected once.
+- A photo belongs to an update of the same order. A document belongs to no update.
 - Only one report that a stage is complete can wait for a check.
 - Orders, updates and companies are cancelled or deactivated, not deleted, so history stays complete.
 - Order status (on track, at risk, late) is calculated, not saved, so it is never out of date.

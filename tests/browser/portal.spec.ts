@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
 
 // Users and orders come from scripts/demo.mjs, in a database only for these tests.
 const PASSWORD = readFileSync('scripts/demo.mjs', 'utf8').match(/PASSWORD = '(.+)'/)![1]!;
@@ -59,8 +60,11 @@ for (const { who, sees, hidden } of PEOPLE) {
       for (const name of hidden) expect(received, `${number}: ${name}`).not.toContain(name);
     }
     if (who === 'admin') return;
-    const staff = who === 'operations' ? [] : ['updates', 'orders/new', 'orders/LL-2041/edit'];
-    for (const path of ['users', 'users/1', 'companies', 'history', 'stages', 'rates', ...staff]) {
+    const setup = ['updates', 'orders/new', 'orders/LL-2041/edit', 'import', 'attention'];
+    const staff = who === 'operations' ? [] : setup;
+    const report = ['chennai', 'hanoi'].includes(who) ? ['report'] : [];
+    const admin = ['users', 'users/1', 'companies', 'history', 'stages', 'rates'];
+    for (const path of [...admin, ...staff, ...report]) {
       await page.goto(`/portal/${path}`);
       await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible();
     }
@@ -202,6 +206,10 @@ for (const path of [
   'orders/LL-2038/edit',
   'orders/new',
   'updates',
+  'import',
+  'report',
+  'report?brand=1',
+  'attention',
   'stages',
   'rates',
   'users',
@@ -391,4 +399,111 @@ test('harmful code slipped into a page does not run', async ({ page }) => {
     .poll(() => refused.filter((text) => /Content Security Policy/i.test(text)).length)
     .toBeGreaterThanOrEqual(2);
   expect(await page.evaluate(() => window.name)).toBe('');
+});
+
+test('orders from a file of the brand are checked first, then saved [I1, I3, I4]', async ({
+  page,
+}, { project }) => {
+  const item = `Import ${project.name} ${Date.now()}`;
+  const lines = `Style;Pieces;PO\n${item};1.200;P-1\n${item} two;many;P-1\n`;
+  await logInAs(page, 'operations');
+  await page.getByRole('link', { name: 'Import' }).click();
+  const form = page.getByRole('region', { name: 'From Excel or CSV' });
+  await form.getByLabel('Brand').selectOption('Brand Sued');
+  await form
+    .getByLabel(/^File/)
+    .setInputFiles({ name: 'orders.csv', mimeType: 'text/csv', buffer: Buffer.from(lines) });
+  await form.getByRole('button', { name: 'Show preview' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'orders.csv' })).toBeVisible();
+  await expect(page.getByLabel('Quantity')).toHaveValue('Pieces');
+  await page.getByLabel('Factory for these orders').selectOption({ index: 1 });
+  await page.getByLabel('Product type, if the row has none').selectOption('Small leather goods');
+  await page.getByRole('button', { name: 'Show preview' }).click();
+  const check = page.getByRole('region', { name: 'Check and save' });
+  await expect(check.getByText('The quantity is not a whole number')).toBeVisible();
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await check.getByRole('button', { name: 'Save 1 order' }).click();
+  await expect(check.getByText(/choose to leave these rows out/)).toBeVisible();
+  await check.getByLabel('Leave out the 1 row with errors').check();
+  await check.getByRole('button', { name: 'Save 1 order' }).click();
+  await expect(page.getByText('Saved: 1 new order, 0 changed, 1 left out.')).toBeVisible();
+  await expect(page.getByText('The orders are saved')).toBeFocused();
+  await page.getByRole('link', { name: 'Orders', exact: true }).click();
+  await expect(page.getByText(item, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${item} two`)).toHaveCount(0);
+});
+
+test('photos reach the brand only after the check, documents only when shared [U1, R1, P3]', async ({
+  page: staff,
+  browser,
+}, { project }) => {
+  const item = `Photo ${project.name} ${Date.now()}`;
+  await logInAs(staff, 'operations');
+  await addOrder(staff, item);
+  const path = new URL(staff.url()).pathname;
+  const buffer = await sharp({
+    create: { width: 60, height: 40, channels: 3, background: '#8a5a33' },
+  })
+    .jpeg()
+    .toBuffer();
+
+  const supplier = await visitor(browser);
+  await logInAs(supplier, 'hanoi');
+  await supplier.goto(path);
+  await supplier.getByLabel('What happened?').fill('Leather is cut');
+  await supplier
+    .getByLabel(/^Photos/)
+    .setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer });
+  await supplier.getByRole('button', { name: 'Send for checking' }).click();
+  await expect(supplier.getByText('Being checked by Lederlink')).toBeVisible();
+  const photo = supplier.locator('main img');
+  await expect
+    .poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  const address = (await photo.getAttribute('src'))!;
+
+  const brand = await visitor(browser);
+  await logInAs(brand, 'sued');
+  expect((await brand.request.get(address)).status()).toBe(404);
+
+  await staff.goto('/portal/updates');
+  const entry = staff.getByRole('region', { name: `Update for ${path.split('/').at(-1)}` });
+  await expect(entry.locator('img')).toHaveCount(1);
+  await entry.getByRole('button', { name: 'Verify' }).click();
+  await expect(entry).toHaveCount(0);
+  expect((await brand.request.get(address)).status()).toBe(200);
+
+  await staff.goto(path);
+  await staff.getByText('Add a document').click();
+  await staff.getByLabel('What is it?').selectOption('Sample report');
+  await staff.getByLabel(/^File/).setInputFiles({
+    name: 'Factory Hanoi 1.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7 made up'),
+  });
+  await staff.getByRole('button', { name: 'Add document' }).click();
+  await expect(staff.getByText('Sample report was added')).toBeVisible();
+  await brand.goto(path);
+  await expect(brand.locator('main img')).toHaveCount(1);
+  await expect(brand.getByText('Sample report')).toHaveCount(0);
+});
+
+test('an export and a printed report contain only what the brand may see [E1, E2]', async ({
+  page,
+}) => {
+  await logInAs(page, 'nord');
+  const started = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'CSV' }).click();
+  const text = readFileSync(await (await started).path(), 'utf8');
+  expect(text).toContain('LL-2038');
+  for (const hidden of ['Factory', 'LL-2044']) expect(text).not.toContain(hidden);
+  await page.getByRole('link', { name: 'Status report' }).click();
+  await expect(page.getByRole('heading', { name: 'Status report for Brand Nord' })).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('navigation')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeHidden();
+  expect(await page.content()).not.toContain('Factory');
 });

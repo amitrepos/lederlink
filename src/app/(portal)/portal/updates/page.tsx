@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { returnUpdateAction, verifyUpdateAction } from '@/app/actions';
 import { ActionForm } from '@/components/portal/action-form';
+import { Photos } from '@/components/portal/photos';
 import { Announcements } from '@/components/portal/announcements';
 import { berlinTime, count, shortDate } from '@/domain/format';
 import { requireUserWho } from '@/server/session';
@@ -18,7 +19,7 @@ export default async function UpdatesPage() {
       <p className="sub">
         {waiting.length === 0
           ? 'Nothing to check. New supplier updates appear here.'
-          : `${count(total, 'update')}, the oldest first. The brand sees an update once you verify it, so look for factory and supplier names first.`}
+          : `${count(total, 'update')}, the oldest first. The brand sees an update once you verify it, so look for factory and supplier names first, also in photos.`}
       </p>
       <Announcements>
         {waiting.map((update) => (
@@ -33,6 +34,7 @@ export default async function UpdatesPage() {
               </Link>
             </h2>
             <p className="note-text">{update.note}</p>
+            <Photos keys={update.photos} />
             <small>
               {update.stage}
               {update.completesStage ? ' reported complete' : ' in progress'},{' '}

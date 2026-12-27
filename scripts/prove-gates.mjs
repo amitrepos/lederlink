@@ -84,9 +84,12 @@ const cases = [
   },
   {
     name: 'a commit full of broken rules',
-    force: true,
+    force: ['.env', 'uploads/file', 'backups/file', 'restored-x/file'],
     change: together(
       write('.env', 'COMPANY_NAME=x\n'),
+      write('uploads/file', 'x'),
+      write('backups/file', 'x'),
+      write('restored-x/file', 'x'),
       write('public/bag.jpg', 'x'),
       write('orders.xlsx', 'x'),
       write(
@@ -112,6 +115,9 @@ const cases = [
     blockedAt: 'commit',
     reasons: {
       'private .env file': /\.env: private file/,
+      'uploaded file': /uploads\/file: private file/,
+      backup: /backups\/file: private file/,
+      'restored backup': /restored-x\/file: private file/,
       'photo without a licence': /bag\.jpg: add its source and licence/,
       'possible customer data': /orders\.xlsx: may hold customer data/,
       'file type the checks do not cover': /page\.jsx: use \.ts or \.tsx/,
@@ -192,7 +198,8 @@ async function run(test, index) {
     await step('-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'Hidden');
   }
   test.change(dir);
-  await step('add', '-A', ...(test.force ? ['-f', '.env'] : []));
+  await step('add', '-A');
+  if (test.force) await step('add', '-f', ...test.force);
   let stage = 'commit';
   let result = await step('commit', '-m', 'Change');
   if (!result.code) {
@@ -221,7 +228,8 @@ const results = [];
 try {
   const queue = cases.map((test, index) => () => run(test, index));
   await Promise.all(
-    Array.from({ length: 3 }, async () => {
+    // More at once overloads a normal computer, and then good changes fail too.
+    Array.from({ length: 2 }, async () => {
       for (let next = queue.shift(); next; next = queue.shift()) results.push(await next());
     }),
   );

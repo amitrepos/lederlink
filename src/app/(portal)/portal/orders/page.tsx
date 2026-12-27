@@ -68,6 +68,16 @@ export default async function OrdersPage({ searchParams }: Props) {
           {finished ? 'Orders in progress' : 'Finished orders'}
         </Link>
       </p>
+      <p>
+        Export all orders to{' '}
+        <a href="/portal/orders/export/xlsx" download>
+          Excel
+        </a>{' '}
+        or{' '}
+        <a href="/portal/orders/export/csv" download>
+          CSV
+        </a>
+      </p>
       {finished && orders.length === 0 && <p>No finished orders.</p>}
       <ul className="orders">
         {orders.map((order) => (

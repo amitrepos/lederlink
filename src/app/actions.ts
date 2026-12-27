@@ -1,5 +1,14 @@
 'use server';
 
+import { addDocument, sentFiles, shareDocument } from '@/server/files';
+import {
+  confirmImport,
+  discardImport,
+  importFile,
+  importSheet,
+  matchColumns,
+  type Started,
+} from '@/server/imports';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -124,7 +133,8 @@ export async function sendUpdateAction(
     stageId: Number(stageId),
     replaces: replaces === undefined ? undefined : Number(replaces),
   };
-  return refreshed(sendUpdate(await requireUser(), target, Object.fromEntries(form)));
+  const photos = sentFiles(form.getAll('photo'));
+  return refreshed(sendUpdate(await requireUser(), target, Object.fromEntries(form), photos));
 }
 
 export async function verifyUpdateAction(id: number) {
@@ -159,4 +169,42 @@ export async function saveRateAction(id: number, _: FormState, form: FormData) {
 
 export async function saveDealNewsAction(_: FormState, form: FormData) {
   return refreshed(saveDealNews(await requireUser(), Object.fromEntries(form)));
+}
+
+export async function addDocumentAction(orderNumber: string, _: FormState, form: FormData) {
+  const user = await requireUser();
+  const sent = sentFiles(form.getAll('file'));
+  return refreshed(addDocument(user, String(orderNumber), Object.fromEntries(form), sent));
+}
+
+export async function shareDocumentAction(key: string, _: FormState, form: FormData) {
+  return refreshed(shareDocument(await requireUser(), String(key), Object.fromEntries(form)));
+}
+
+async function openPreview(started: Promise<Started>): Promise<FormState> {
+  const result = await started;
+  if (result.error !== undefined) return result;
+  revalidatePath('/portal', 'layout');
+  redirect(`/portal/import/${result.id}`);
+}
+
+export async function importFileAction(_: FormState, form: FormData) {
+  const [file] = sentFiles(form.getAll('file'));
+  return openPreview(importFile(await requireUser(), Object.fromEntries(form), file));
+}
+
+export async function importSheetAction(_: FormState, form: FormData) {
+  return openPreview(importSheet(await requireUser(), Object.fromEntries(form)));
+}
+
+export async function matchColumnsAction(id: number, _: FormState, form: FormData) {
+  return refreshed(matchColumns(await requireUser(), Number(id), Object.fromEntries(form)));
+}
+
+export async function confirmImportAction(id: number, _: FormState, form: FormData) {
+  return refreshed(confirmImport(await requireUser(), Number(id), Object.fromEntries(form)));
+}
+
+export async function discardImportAction(id: number) {
+  return refreshed(discardImport(await requireUser(), Number(id)));
 }

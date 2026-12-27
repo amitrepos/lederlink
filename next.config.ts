@@ -3,7 +3,12 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   // Our own instructions for Claude are in CLAUDE.md.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // Three photos of 10 MB, plus the other fields. See src/domain/files.ts.
+    proxyClientMaxBodySize: '32mb',
+    serverActions: { bodySizeLimit: '32mb' },
+  },
   poweredByHeader: false,
   reactStrictMode: true,
   headers: async () => [

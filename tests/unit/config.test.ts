@@ -91,10 +91,21 @@ describe('settings [W6]', () => {
     const config = loadConfig({
       ...example,
       COMPANY_NAME: ' Lederlink ',
-      GOOGLE_SHEETS_KEY: ' abc ',
+      EMAIL_API_KEY: ' abc ',
     });
     expect(config.COMPANY_NAME).toBe('Lederlink');
-    expect(config.GOOGLE_SHEETS_KEY).toBe('abc');
+    expect(config.EMAIL_API_KEY).toBe('abc');
+  });
+
+  it('reads the key file from Google, as text or on one line [I2]', () => {
+    const key = { client_email: 'reader@lederlink.example', private_key: 'made up' };
+    const json = JSON.stringify({ ...key, type: 'service_account' });
+    for (const value of [json, Buffer.from(json).toString('base64')])
+      expect(loadConfig({ ...example, GOOGLE_SHEETS_KEY: value }).GOOGLE_SHEETS_KEY).toEqual(key);
+    for (const value of ['abc', '{}', '{"client_email":"x"}'])
+      expect(() => loadConfig({ ...example, GOOGLE_SHEETS_KEY: value })).toThrow(
+        '- GOOGLE_SHEETS_KEY: is not a key file from Google',
+      );
   });
 
   it('needs an email key only when email is on', () => {

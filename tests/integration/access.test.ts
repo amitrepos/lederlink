@@ -138,6 +138,7 @@ describe('hidden names', () => {
       factory: w.names.chennai.factory.name,
       brand: w.names.nord.name,
       poNumber: w.nordAtChennai.brandPoNumber,
+      importedFrom: null,
       stages: expect.any(Array),
       progress: expect.objectContaining({ status: 'on track', done: 0 }),
     });

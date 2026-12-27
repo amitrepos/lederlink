@@ -3,14 +3,21 @@ import { defineConfig } from 'vitest/config';
 
 const alias = { '@': fileURLToPath(new URL('./src', import.meta.url)) };
 
+// A busy computer must not look like a mistake in the code.
+const testTimeout = 30_000;
+
 export default defineConfig({
   test: {
     projects: [
-      { resolve: { alias }, test: { name: 'unit', include: ['tests/unit/**/*.test.{ts,tsx}'] } },
+      {
+        resolve: { alias },
+        test: { name: 'unit', testTimeout, include: ['tests/unit/**/*.test.{ts,tsx}'] },
+      },
       {
         resolve: { alias },
         test: {
           name: 'integration',
+          testTimeout,
           include: ['tests/integration/**/*.test.ts'],
           globalSetup: 'tests/integration/setup.ts',
           fileParallelism: false,

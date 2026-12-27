@@ -3,11 +3,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { setCancelledAction } from '@/app/actions';
 import { ActionForm } from '@/components/portal/action-form';
+import { Documents } from '@/components/portal/documents';
 import { OrderStatus, WORDS } from '@/components/portal/order-status';
+import { Photos } from '@/components/portal/photos';
 import { UpdateForm } from '@/components/portal/update-form';
 import { may } from '@/domain/access';
 import { count, longDate, shortDate, wholeNumber } from '@/domain/format';
 import { daysBetween, statusFor, todayInBerlin } from '@/domain/progress';
+import { listDocuments } from '@/server/access/files';
 import { findOrder, listUpdates, type UpdateView } from '@/server/access/orders';
 import { requireUser } from '@/server/session';
 
@@ -33,7 +36,10 @@ export default async function OrderPage({ params }: Props) {
   const user = await requireUser();
   const order = await findOrder(user, (await params).number);
   if (!order) notFound();
-  const updates = await listUpdates(user, order);
+  const [updates, documents] = await Promise.all([
+    listUpdates(user, order),
+    listDocuments(user, order),
+  ]);
   const { next, expected } = order.progress;
   const active = order.state === 'active';
   const reports = may(user.userType, 'sendUpdates') && active;
@@ -51,6 +57,7 @@ export default async function OrderPage({ params }: Props) {
     ['Purchase order number', order.poNumber],
     ['Factory', order.factory],
     ['Made in', `${order.city}, ${order.country}`],
+    ['Imported from', order.importedFrom],
   ];
   return (
     <>
@@ -64,6 +71,7 @@ export default async function OrderPage({ params }: Props) {
         <section className="panel" key={update.id} aria-label="Correct and send again">
           <h2>Correct and send again</h2>
           <p className="problem">Sent back: {update.returnReason}</p>
+          <Photos keys={update.photos} />
           <UpdateForm
             orderNumber={order.orderNumber}
             stage={next ?? order.stages[0]!}
@@ -123,6 +131,7 @@ export default async function OrderPage({ params }: Props) {
           {others.map((update) => (
             <li key={update.id}>
               <p className="note-text">{update.note}</p>
+              <Photos keys={update.photos} />
               <small>
                 {update.stage}
                 {update.completesStage && ' complete'}, {shortDate(update.happenedOn)}
@@ -135,6 +144,11 @@ export default async function OrderPage({ params }: Props) {
           ))}
         </ul>
       </section>
+      <Documents
+        orderNumber={order.orderNumber}
+        documents={documents}
+        mayAdd={may(user.userType, 'uploadReports')}
+      />
       {may(user.userType, 'editOrders') && (
         <section className="panel">
           <h2>Change this order</h2>

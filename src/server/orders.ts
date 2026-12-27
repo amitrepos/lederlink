@@ -7,6 +7,7 @@ import { currentDb, type Transaction } from './db/client';
 import {
   brands,
   factories,
+  files,
   orders,
   orderStages,
   productTypes,
@@ -23,7 +24,7 @@ const choice = (what: string) =>
     .int()
     .positive(`Choose ${what}`);
 const MOST_DAYS_AWAY = 730;
-const details = {
+export const details = {
   item: z.string().trim().min(1, 'Enter the item').max(200, 'The item is too long'),
   brandPoNumber: z.string().trim().max(100, 'The purchase order number is too long').default(''),
   quantity: z.coerce
@@ -88,7 +89,7 @@ const HISTORY = {
 };
 
 /** A company that is switched off gets no new orders. */
-async function problemWith(
+export async function problemWith(
   tx: Transaction,
   { brandId, factoryId }: { brandId?: number; factoryId?: number },
 ): Promise<string | undefined> {
@@ -111,36 +112,38 @@ async function problemWith(
 }
 
 /** Brand and supplier both read the item, and the brand reads its purchase order number [P2, P4]. */
-async function hiddenNames(
+export async function nameCheck(
   tx: Transaction,
-  order: { item: string; brandPoNumber: string; brandId: number; factoryId: number },
-): Promise<string | undefined> {
+  companies: { brandId: number; factoryId: number },
+) {
   const [brand] = await tx
     .select({ name: brands.name })
     .from(brands)
-    .where(eq(brands.id, order.brandId));
+    .where(eq(brands.id, companies.brandId));
   const [factory] = await tx
     .select({ name: factories.name, supplier: suppliers.name })
     .from(factories)
     .innerJoin(suppliers, eq(factories.supplierId, suppliers.id))
-    .where(eq(factories.id, order.factoryId));
+    .where(eq(factories.id, companies.factoryId));
   const maker = [factory!.name, factory!.supplier];
-  if (mentions(order.item, [brand!.name, ...maker]))
-    return 'Leave the brand, factory and supplier name out of the item, because both sides read it';
-  if (mentions(order.brandPoNumber, maker))
-    return 'Leave the factory and supplier name out of the purchase order number';
-  return undefined;
+  return (order: { item: string; brandPoNumber: string }): string | undefined => {
+    if (mentions(order.item, [brand!.name, ...maker]))
+      return 'Leave the brand, factory and supplier name out of the item, because both sides read it';
+    if (mentions(order.brandPoNumber, maker))
+      return 'Leave the factory and supplier name out of the purchase order number';
+    return undefined;
+  };
 }
 
-export type Created = { error: string } | { orderNumber: string };
+export type Created = { error: string } | { orderNumber: string; error?: undefined };
 
 /** Inside a transaction, so an import can add many orders together. */
 export async function addOrder(
   tx: Transaction,
   user: SessionUser,
-  values: z.infer<typeof newOrder>,
+  values: z.infer<typeof newOrder> & { importId?: number },
 ): Promise<Created> {
-  const problem = (await problemWith(tx, values)) ?? (await hiddenNames(tx, values));
+  const problem = (await problemWith(tx, values)) ?? (await nameCheck(tx, values))(values);
   if (problem) return { error: problem };
   const template = await tx
     .select()
@@ -179,9 +182,20 @@ export async function createOrder(user: SessionUser, form: unknown): Promise<Cre
   return currentDb().transaction((tx) => addOrder(tx, user, data));
 }
 
-const hasUpdates = async (tx: Pick<Transaction, 'select'>, orderId: number) =>
-  (await tx.select({ id: updates.id }).from(updates).where(eq(updates.orderId, orderId)).limit(1))
-    .length > 0;
+/** Then brand and factory stay: a new company would see earlier reports and shared documents. */
+const isFixed = async (tx: Pick<Transaction, 'select'>, orderId: number) => {
+  const [update] = await tx
+    .select({ id: updates.id })
+    .from(updates)
+    .where(eq(updates.orderId, orderId))
+    .limit(1);
+  const [file] = await tx
+    .select({ id: files.id })
+    .from(files)
+    .where(eq(files.orderId, orderId))
+    .limit(1);
+  return Boolean(update ?? file);
+};
 
 export async function orderToEdit(user: SessionUser, orderNumber: string) {
   allow(user, 'editOrders');
@@ -196,7 +210,7 @@ export async function orderToEdit(user: SessionUser, orderNumber: string) {
     orderNumber,
     state,
     ...values,
-    hasUpdates: await hasUpdates(db, id),
+    isFixed: await isFixed(db, id),
     seen: stamp(values),
   };
 }
@@ -222,48 +236,56 @@ export async function updateOrder(
   allow(user, 'editOrders');
   const { success, data, error } = changedOrder.safeParse(form);
   if (!success) return { error: error.issues[0]!.message };
-  return currentDb().transaction(async (tx) => {
-    const order = await lock(tx, orderNumber);
-    if (!order) return UNKNOWN;
-    if (order.state === 'cancelled') return CANCELLED;
-    const here = eq(orders.id, order.id);
-    const [before] = await tx.select(HISTORY).from(orders).where(here);
-    const { seen, brandId = order.brandId, factoryId = order.factoryId, ...values } = data;
-    if (seen !== undefined && seen !== stamp(before)) return OUTDATED;
-    const moved = {
-      brandId: brandId === order.brandId ? undefined : brandId,
-      factoryId: factoryId === order.factoryId ? undefined : factoryId,
-    };
-    if ((moved.brandId || moved.factoryId) && (await hasUpdates(tx, order.id)))
-      return {
-        error:
-          'Brand and factory cannot change after the first update. Cancel this order and create a new one',
-      };
-    const problem =
-      (await problemWith(tx, moved)) ?? (await hiddenNames(tx, { ...values, brandId, factoryId }));
-    if (problem) return { error: problem };
+  return currentDb().transaction((tx) => changeOrder(tx, user, orderNumber, data));
+}
 
-    const [after] = await tx
-      .update(orders)
-      .set({ ...values, brandId, factoryId })
-      .where(here)
-      .returning(HISTORY);
-    await tx
-      .update(orderStages)
-      .set({
-        plannedDate: sql`${orderStages.plannedDate} + (${data.startDate}::date - ${order.startDate}::date)`,
-      })
-      .where(eq(orderStages.orderId, order.id));
-    await record(tx, {
-      userId: user.id,
-      action: `Changed order ${orderNumber}`,
-      tableName: 'orders',
-      rowId: order.id,
-      before,
-      after,
-    });
-    return { done: 'Saved' };
+/** Inside a transaction, so an import can change many orders together. */
+export async function changeOrder(
+  tx: Transaction,
+  user: SessionUser,
+  orderNumber: string,
+  data: z.infer<typeof changedOrder>,
+): Promise<FormState> {
+  const order = await lock(tx, orderNumber);
+  if (!order) return UNKNOWN;
+  if (order.state === 'cancelled') return CANCELLED;
+  const here = eq(orders.id, order.id);
+  const [before] = await tx.select(HISTORY).from(orders).where(here);
+  const { seen, brandId = order.brandId, factoryId = order.factoryId, ...values } = data;
+  if (seen !== undefined && seen !== stamp(before)) return OUTDATED;
+  const moved = {
+    brandId: brandId === order.brandId ? undefined : brandId,
+    factoryId: factoryId === order.factoryId ? undefined : factoryId,
+  };
+  if ((moved.brandId || moved.factoryId) && (await isFixed(tx, order.id)))
+    return {
+      error:
+        'Brand and factory cannot change after the first update or document. Cancel this order and create a new one',
+    };
+  const problem =
+    (await problemWith(tx, moved)) ?? (await nameCheck(tx, { brandId, factoryId }))(values);
+  if (problem) return { error: problem };
+
+  const [after] = await tx
+    .update(orders)
+    .set({ ...values, brandId, factoryId })
+    .where(here)
+    .returning(HISTORY);
+  await tx
+    .update(orderStages)
+    .set({
+      plannedDate: sql`${orderStages.plannedDate} + (${data.startDate}::date - ${order.startDate}::date)`,
+    })
+    .where(eq(orderStages.orderId, order.id));
+  await record(tx, {
+    userId: user.id,
+    action: `Changed order ${orderNumber}`,
+    tableName: 'orders',
+    rowId: order.id,
+    before,
+    after,
   });
+  return { done: 'Saved' };
 }
 
 /** Orders are cancelled, never deleted, and an admin can undo it. */

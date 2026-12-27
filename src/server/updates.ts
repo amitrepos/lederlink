@@ -4,10 +4,22 @@ import type { FormState } from '@/domain/form';
 import { shortDate } from '@/domain/format';
 import { addDays, mentions, todayInBerlin } from '@/domain/progress';
 import { allow, type SessionUser } from './access/allow';
-import { ownOnly } from './access/orders';
+import { ownOnly, photoKeys } from './access/orders';
 import { currentDb, type Transaction } from './db/client';
-import { brands, factories, orders, orderStages, suppliers, updates, users } from './db/schema';
+import {
+  brands,
+  factories,
+  files,
+  orders,
+  orderStages,
+  suppliers,
+  updates,
+  users,
+} from './db/schema';
+import { sendAlert } from './email';
+import { readPhotos } from './files';
 import { record } from './history';
+import { withStored } from './storage';
 
 const input = z.object({
   note: z.string().trim().min(1, 'Describe what happened').max(500, 'Use at most 500 characters'),
@@ -26,6 +38,18 @@ const currentStage = async (tx: Transaction, orderId: number) =>
       .limit(1)
   )[0];
 
+/** More would only fill the server, because nobody can check them. */
+export const MOST_WAITING = 20;
+
+/** Only an order of the supplier's own company [P1]. */
+const ownOrder = (db: Pick<Transaction, 'select'>, user: SessionUser, orderNumber: string) =>
+  db
+    .select({ id: orders.id, state: orders.state })
+    .from(orders)
+    .innerJoin(factories, eq(orders.factoryId, factories.id))
+    .where(and(ownOnly(user), eq(orders.orderNumber, orderNumber)));
+const UNKNOWN = { error: 'This order no longer exists' };
+
 type Target = {
   orderNumber: string;
   /** The stage shown on screen, so a report never lands on another one. */
@@ -34,11 +58,26 @@ type Target = {
   replaces?: number;
 };
 
+async function notNow(
+  db: Pick<Transaction, 'select'>,
+  order: { id: number; state: string },
+): Promise<FormState | undefined> {
+  if (order.state === 'cancelled') return { error: 'This order is cancelled' };
+  const [waiting] = await db
+    .select({ number: count() })
+    .from(updates)
+    .where(and(eq(updates.orderId, order.id), eq(updates.state, 'pending')));
+  return waiting!.number < MOST_WAITING
+    ? undefined
+    : { error: 'Many updates are waiting for a check. Send the next one after that' };
+}
+
 /** A supplier reports progress. It waits for a check before the brand sees it [U1, U2]. */
 export async function sendUpdate(
   user: SessionUser,
   { orderNumber, stageId, replaces }: Target,
   form: unknown,
+  sent: File[] = [],
 ): Promise<FormState> {
   allow(user, 'sendUpdates');
   const { success, data, error } = input.safeParse(form);
@@ -48,81 +87,103 @@ export async function sendUpdate(
   if (data.happenedOn > addDays(today, 1)) return { error: 'The date is in the future' };
   if (data.happenedOn < addDays(today, -365)) return { error: 'The date is too long ago' };
 
-  return currentDb().transaction(async (tx) => {
-    const [order] = await tx
-      .select({ id: orders.id, state: orders.state })
-      .from(orders)
-      .innerJoin(factories, eq(orders.factoryId, factories.id))
-      .where(and(ownOnly(user), eq(orders.orderNumber, orderNumber)))
-      .for('no key update', { of: orders });
-    if (!order) return { error: 'This order no longer exists' };
-    if (order.state === 'cancelled') return { error: 'This order is cancelled' };
+  // Before the photos, because reading them is a lot of work for the server.
+  const [found] = await ownOrder(currentDb(), user, orderNumber);
+  if (!found) return UNKNOWN;
+  const refusal = await notNow(currentDb(), found);
+  if (refusal) return refusal;
+  const photos = await readPhotos(user.id, sent);
+  if ('error' in photos) return photos;
 
-    const current = await currentStage(tx, order.id);
-    let stage = current?.id === stageId ? current : undefined;
-    if (replaces !== undefined) {
-      const [original] = await tx
-        .select({ stage: orderStages })
-        .from(updates)
-        .innerJoin(orderStages, eq(updates.orderStageId, orderStages.id))
-        .where(
-          and(
-            eq(updates.id, replaces),
-            eq(updates.orderId, order.id),
-            eq(updates.state, 'returned'),
-          ),
-        );
-      const [corrected] = await tx
-        .select({ id: updates.id })
-        .from(updates)
-        .where(eq(updates.replacesUpdateId, replaces));
-      if (!original || corrected) return { error: 'This update was already corrected' };
-      stage = original.stage;
-    }
-    if (!stage || (data.completesStage && stage.id !== current?.id))
-      return { error: 'This stage is already complete. Reload the page to see the present one' };
-    if (data.completesStage) {
-      const [earlier] = await tx
-        .select({ latest: max(orderStages.completedOn) })
-        .from(orderStages)
-        .where(eq(orderStages.orderId, order.id));
-      if (earlier!.latest && data.happenedOn < earlier!.latest)
-        return {
-          error: `The stage before was finished on ${shortDate(earlier!.latest)}. Check the date`,
-        };
-      const [open] = await tx
-        .select({ id: updates.id })
-        .from(updates)
-        .where(
-          and(
-            eq(updates.orderStageId, stage.id),
-            eq(updates.state, 'pending'),
-            eq(updates.completesStage, true),
-          ),
-        );
-      if (open)
-        return { error: 'You already reported this stage as complete. Lederlink is checking it' };
-    }
+  const result = await withStored<FormState>(photos.pictures, (keys) =>
+    currentDb().transaction(async (tx) => {
+      // Orders are never deleted, so it is still there.
+      const order = (
+        await ownOrder(tx, user, orderNumber).for('no key update', { of: orders })
+      )[0]!;
+      const changed = await notNow(tx, order);
+      if (changed) return changed;
 
-    const [update] = await tx
-      .insert(updates)
-      .values({
-        ...data,
-        orderId: order.id,
-        orderStageId: stage.id,
-        submittedBy: user.id,
-        replacesUpdateId: replaces,
-      })
-      .returning({ id: updates.id });
-    await record(tx, {
-      userId: user.id,
-      action: `Sent an update for order ${orderNumber}`,
-      tableName: 'updates',
-      rowId: update!.id,
-      after: { stage: stage.name, ...data },
-    });
-    return { done: 'Sent. Lederlink checks it before the brand sees it.' };
-  });
+      const current = await currentStage(tx, order.id);
+      let stage = current?.id === stageId ? current : undefined;
+      if (replaces !== undefined) {
+        const [original] = await tx
+          .select({ stage: orderStages })
+          .from(updates)
+          .innerJoin(orderStages, eq(updates.orderStageId, orderStages.id))
+          .where(
+            and(
+              eq(updates.id, replaces),
+              eq(updates.orderId, order.id),
+              eq(updates.state, 'returned'),
+            ),
+          );
+        const [corrected] = await tx
+          .select({ id: updates.id })
+          .from(updates)
+          .where(eq(updates.replacesUpdateId, replaces));
+        if (!original || corrected) return { error: 'This update was already corrected' };
+        stage = original.stage;
+      }
+      if (!stage || (data.completesStage && stage.id !== current?.id))
+        return { error: 'This stage is already complete. Reload the page to see the present one' };
+      if (data.completesStage) {
+        const [earlier] = await tx
+          .select({ latest: max(orderStages.completedOn) })
+          .from(orderStages)
+          .where(eq(orderStages.orderId, order.id));
+        if (earlier!.latest && data.happenedOn < earlier!.latest)
+          return {
+            error: `The stage before was finished on ${shortDate(earlier!.latest)}. Check the date`,
+          };
+        const [open] = await tx
+          .select({ id: updates.id })
+          .from(updates)
+          .where(
+            and(
+              eq(updates.orderStageId, stage.id),
+              eq(updates.state, 'pending'),
+              eq(updates.completesStage, true),
+            ),
+          );
+        if (open)
+          return { error: 'You already reported this stage as complete. Lederlink is checking it' };
+      }
+
+      const [update] = await tx
+        .insert(updates)
+        .values({
+          ...data,
+          orderId: order.id,
+          orderStageId: stage.id,
+          submittedBy: user.id,
+          replacesUpdateId: replaces,
+        })
+        .returning({ id: updates.id });
+      if (keys.length > 0)
+        await tx.insert(files).values(
+          keys.map((key) => ({
+            orderId: order.id,
+            updateId: update!.id,
+            kind: 'photo' as const,
+            key,
+            name: 'Photo',
+            type: 'jpg' as const,
+            uploadedBy: user.id,
+          })),
+        );
+      await record(tx, {
+        userId: user.id,
+        action: `Sent an update for order ${orderNumber}`,
+        tableName: 'updates',
+        rowId: update!.id,
+        after: { stage: stage.name, ...data, photos: keys.length },
+      });
+      return { done: 'Sent. Lederlink checks it before the brand sees it.' };
+    }),
+  );
+  if (result.done) await sendAlert('sent', orderNumber);
+  return result;
 }
 
 const CHECK_AT_ONCE = 50;
@@ -141,7 +202,7 @@ export async function countWaiting(user: SessionUser): Promise<number> {
 /** The oldest updates that wait for a check. The rest follow once these are done [U3]. */
 export async function listWaiting(user: SessionUser) {
   allow(user, 'verifyUpdates');
-  return currentDb()
+  const rows = await currentDb()
     .select({
       id: updates.id,
       note: updates.note,
@@ -164,6 +225,8 @@ export async function listWaiting(user: SessionUser) {
     .where(waiting)
     .orderBy(asc(updates.id))
     .limit(CHECK_AT_ONCE);
+  const photosOf = await photoKeys(rows.map(({ id }) => id));
+  return rows.map((row) => ({ ...row, photos: photosOf(row.id) }));
 }
 
 /** Locks the order first, like every other change to it. */
@@ -188,7 +251,8 @@ const DECIDED = { error: 'This update was already checked, or its order is cance
 /** The brand can see it from now on. A finished stage moves the order forward [U3, U4]. */
 export async function verifyUpdate(user: SessionUser, id: number): Promise<FormState> {
   allow(user, 'verifyUpdates');
-  return currentDb().transaction(async (tx) => {
+  let orderNumber = '';
+  const result = await currentDb().transaction(async (tx): Promise<FormState> => {
     const found = await lockWaiting(tx, id);
     if (!found) return DECIDED;
     const { order, update, names } = found;
@@ -212,8 +276,11 @@ export async function verifyUpdate(user: SessionUser, id: number): Promise<FormS
       tableName: 'updates',
       rowId: id,
     });
+    orderNumber = order.orderNumber;
     return { done: 'Verified. The brand can see it now.' };
   });
+  if (result.done) await sendAlert('verified', orderNumber);
+  return result;
 }
 
 const reasonInput = z.object({
@@ -229,7 +296,8 @@ export async function returnUpdate(
   allow(user, 'verifyUpdates');
   const { success, data, error } = reasonInput.safeParse(form);
   if (!success) return { error: error.issues[0]!.message };
-  return currentDb().transaction(async (tx) => {
+  let orderNumber = '';
+  const result = await currentDb().transaction(async (tx): Promise<FormState> => {
     const found = await lockWaiting(tx, id);
     if (!found) return DECIDED;
     // Suppliers do not see brand names, and this text goes to the supplier [P4].
@@ -255,6 +323,9 @@ export async function returnUpdate(
       rowId: id,
       after: data,
     });
+    orderNumber = found.order.orderNumber;
     return { done: 'Sent back to the supplier' };
   });
+  if (result.done) await sendAlert('returned', orderNumber);
+  return result;
 }

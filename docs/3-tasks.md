@@ -53,14 +53,14 @@ You review the result at the end of each phase before the next one starts.
 **You check:** a full order, from supplier update to brand view.
 
 ## Phase 4: files, import, export and reports
-- [ ] 4.1 Photo upload with hidden data removed (P5, U1)
-- [ ] 4.2 Reports and documents (R1, R2, R3)
-- [ ] 4.3 Import from Excel and CSV, with column matching and preview (I1, I3, I4, I5, I6)
-- [ ] 4.4 Pull from Google Sheets (I2)
-- [ ] 4.5 Export to Excel and CSV (E1)
-- [ ] 4.6 Brand status report and internal report (E2, E3)
-- [ ] 4.7 Email alerts, switched off (N1)
-- [ ] 4.8 Backup and tested restore (C3)
+- [x] 4.1 Photo upload with hidden data removed (P5, U1)
+- [x] 4.2 Reports and documents (R1, R2, R3)
+- [x] 4.3 Import from Excel and CSV, with column matching and preview (I1, I3, I4, I5, I6)
+- [x] 4.4 Pull from Google Sheets (I2)
+- [x] 4.5 Export to Excel and CSV (E1)
+- [x] 4.6 Brand status report and internal report (E2, E3)
+- [x] 4.7 Email alerts, switched off (N1)
+- [x] 4.8 Backup and tested restore (C3)
 - [ ] 4.9 Full security review and test quality run (P1, P2, P3, P4, P5, P6)
 
 **You check:** a complete trial with sample data, including one import of a real brand file.
@@ -72,6 +72,7 @@ Each step needs your approval first.
 - [ ] 5.3 Open the AWS account (you), billing alerts first
 - [ ] 5.4 Server, HTTPS, Parameter Store, backups (C2, C3)
 - [ ] 5.4a Login protection before going live: delete old login attempts on a timer, scramble stored addresses with a secret key, count IPv6 addresses by network, keep personal data and password hashes out of error logs
+- [ ] 5.4b Automatic tests for backup and restore, encrypted backups, the 32 MB upload limit only for the portal, and a limit on uploads at the same time in the web server
 - [ ] 5.5 Staging, release, health check, rollback test
 - [ ] 5.6 Finish the "before real customers" list in the requirements
 - [ ] 5.7 Pilot with one brand and one supplier

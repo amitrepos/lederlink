@@ -1056,8 +1056,13 @@ textarea {
 }
 .portal-bar nav {
   display: flex;
+  flex: 1 1 320px;
   flex-wrap: wrap;
   gap: 4px 24px;
+}
+.actions .button[aria-current='page'] {
+  background: var(--green);
+  color: #fff;
 }
 .portal-bar a,
 .portal-bar button {
@@ -1631,5 +1636,59 @@ progress::-moz-progress-bar {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Photos, tables and print */
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.photos img {
+  display: block;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.original {
+  margin: 20px 0;
+}
+.table-scroll {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table-scroll th,
+.table-scroll td {
+  padding: 8px 14px 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.table-scroll td small {
+  display: block;
+}
+@media print {
+  .portal-bar,
+  .skip,
+  .no-print {
+    display: none;
+  }
+  body,
+  .panel {
+    background: #fff;
+  }
+  .panel {
+    border: 0;
+    padding: 0;
+  }
+  article.panel {
+    break-inside: avoid;
   }
 }

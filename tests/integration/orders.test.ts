@@ -286,12 +286,12 @@ describe('changing orders [O1]', () => {
   it('brand and factory can change only until the first update [P1]', async () => {
     const item = await order();
     const move = form({ brandId: w.otherBrand.id, factoryId: w.otherSupplier.factory.id });
-    expect((await orderToEdit(w.admin, item.orderNumber))!.hasUpdates).toBe(false);
+    expect((await orderToEdit(w.admin, item.orderNumber))!.isFixed).toBe(false);
     expect(await updateOrder(w.admin, item.orderNumber, move)).toEqual({ done: 'Saved' });
     expect(await findOrder(w.supplierUser, item.orderNumber)).toBeUndefined();
     expect(await send(item)).toEqual({ error: 'This order no longer exists' });
     expect(await send(item, {}, { user: w.otherSupplierUser })).toEqual(SENT);
-    expect((await orderToEdit(w.admin, item.orderNumber))!.hasUpdates).toBe(true);
+    expect((await orderToEdit(w.admin, item.orderNumber))!.isFixed).toBe(true);
     for (const back of [{ brandId: w.brand.id }, { factoryId: w.supplier.factory.id }])
       expect((await updateOrder(w.admin, item.orderNumber, form(back))).error).toContain(
         'cannot change after the first update',
@@ -606,6 +606,7 @@ describe('checking updates [U3, U4]', () => {
         state: 'verified',
         returnReason: null,
         replacesUpdateId: null,
+        photos: [],
       },
     ]);
     const now = (await findOrder(w.brandUser, item.orderNumber))!;
